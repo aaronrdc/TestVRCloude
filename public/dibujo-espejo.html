@@ -76,7 +76,7 @@ header p{color:var(--mute);max-width:68ch;margin:.6em 0 0}
 <div class="fields">
 <label>Ensayos por día<input id="fPer" type="number" min="1" max="30" value="10"></label>
 <label>Días (bloques)<input id="fBlocks" type="number" min="1" max="5" value="3"></label>
-<label>Ancho de pista (mm)<input id="fW" type="number" min="8" max="40" value="12"></label>
+<label>Ancho de pista (mm)<input id="fW" type="number" min="8" max="40" value="18"></label>
 <label>Radio de la estrella (cm)<input id="fR" type="number" min="5" max="15" value="9"></label>
 <label>Mano que traza<select id="fHand"><option value="right">Derecha</option><option value="left">Izquierda</option></select></label>
 </div>
@@ -102,7 +102,7 @@ textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;backgr
 </style>
 <section class="band res" id="results">
 <h2>Resultados</h2>
-<p class="sub" id="resSub">Aún no hay ensayos. Al terminar cada uno aparece aquí; tras una sesión en VR, quítate el visor para verlos.</p>
+<p class="sub" id="resSub">Aún no hay ensayos. Al terminar cada uno aparece aquí; tras una sesión en VR, quítate el visor para verlos. Los resultados de la última sesión en VR se guardan en este navegador.</p>
 <div class="diag" id="diag"></div>
 <div class="charts" id="charts" hidden>
 <div><p class="ct">Errores por ensayo</p><div class="fig"><svg id="chErr" role="img" aria-label="Errores por ensayo"></svg></div></div>
@@ -112,7 +112,7 @@ textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;backgr
 <div class="scroll" style="margin-top:18px"><table id="tbl"></table></div>
 <div class="btns" style="margin-top:14px"><button class="btn" id="bCopy" hidden>Copiar CSV</button><button class="btn" id="bDown" hidden>Descargar CSV</button></div>
 <textarea id="csv" readonly hidden aria-label="Datos en CSV"></textarea>
-<p style="font-size:13px;color:var(--mute);margin-top:18px">Basado en Milner (1962) y Milner, Corkin y Teuber (1968). Los valores por defecto (10 ensayos por día, 3 días, pista de 12 mm) son provisionales hasta verificar el protocolo original.</p>
+<p style="font-size:13px;color:var(--mute);margin-top:18px">Basado en Milner (1962) y Milner, Corkin y Teuber (1968). Los valores por defecto (10 ensayos por día, 3 días, pista de 18 mm) son provisionales hasta verificar el protocolo original.</p>
 </section>
 
 <script>
@@ -186,17 +186,23 @@ const $=id=>document.getElementById(id);
 const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const threeP=import(THREE_URL).catch(()=>null);
 const F={per:$('fPer'),blocks:$('fBlocks'),w:$('fW'),R:$('fR'),hand:$('fHand')};
-try{const s=JSON.parse(localStorage.getItem('espejo-cfg')||'null');if(s)for(const k in F)if(s[k]!=null)F[k].value=s[k];}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('espejo-cfg-v2')||'null');if(s)for(const k in F)if(s[k]!=null)F[k].value=s[k];}catch(e){}
 function cfg(){
-  const c={perBlock:Math.max(1,Math.min(30,+F.per.value||10)),blocks:Math.max(1,Math.min(5,+F.blocks.value||3)),w:Math.max(4,Math.min(20,(+F.w.value||12)/2))/1000,R:Math.max(5,Math.min(15,+F.R.value||9))/100,hand:F.hand.value};
-  try{localStorage.setItem('espejo-cfg',JSON.stringify({per:c.perBlock,blocks:c.blocks,w:c.w*2000,R:c.R*100,hand:c.hand}));}catch(e){}
+  const c={perBlock:Math.max(1,Math.min(30,+F.per.value||10)),blocks:Math.max(1,Math.min(5,+F.blocks.value||3)),w:Math.max(4,Math.min(20,(+F.w.value||18)/2))/1000,R:Math.max(5,Math.min(15,+F.R.value||9))/100,hand:F.hand.value};
+  try{localStorage.setItem('espejo-cfg-v2',JSON.stringify({per:c.perBlock,blocks:c.blocks,w:c.w*2000,R:c.R*100,hand:c.hand}));}catch(e){}
   return c;
 }
 let session=null,track=null,diag={};
 
 // ---------- Resultados ----------
+function saveLast(){try{if(session&&session.records.length&&diag.mode&&diag.mode!=='mouse'){restored={fecha:new Date().toLocaleString('es-MX'),records:session.records,diag};localStorage.setItem('espejo-ultima',JSON.stringify(restored));}}catch(e){}}
+let restored=null;
+try{restored=JSON.parse(localStorage.getItem('espejo-ultima')||'null');}catch(e){}
+// Muestra la sesión actual; si aún no tiene ensayos, la última sesión guardada en este navegador.
+function view(){if(session&&session.records.length)return {R:session.records,diag,old:false};if(restored&&restored.records&&restored.records.length)return {R:restored.records,diag:restored.diag||{},old:true};return {R:[],diag,old:false};}
 function renderResults(){
-  const R=session?session.records:[];
+  saveLast();
+  const v=view(),R=v.R,diag=v.diag;
   const has=R.length>0;
   $('charts').hidden=!has;$('bCopy').hidden=!has;$('csv').hidden=!has;$('bDown').hidden=!has||inFrame;
   const d=[];
@@ -206,7 +212,7 @@ function renderResults(){
   if(has){const tot=R.reduce((a,r)=>a+r.errores,0);d.push(['Errores totales',String(tot)]);d.push(['Trazo dentro, promedio',Math.round(R.reduce((a,r)=>a+r.dentro_pct,0)/R.length)+'%']);}
   $('diag').innerHTML=d.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   if(!has){$('tbl').innerHTML='';return;}
-  $('resSub').textContent=`${R.length} ensayo${R.length>1?'s':''} registrado${R.length>1?'s':''}. Compara tu curva con la de H.M.: él también bajó sus errores día con día, pero no recordaba haber hecho la tarea.`;
+  $('resSub').textContent=(v.old?`Última sesión guardada (${restored.fecha}). `:'')+`${R.length} ensayo${R.length>1?'s':''} registrado${R.length>1?'s':''}. Compara tu curva con la de H.M.: él también bajó sus errores día con día, pero no recordaba haber hecho la tarea.`;
   const cols=['dia','ensayo','tiempo_s','errores','dentro_pct','fuera_mm','cobertura','completo','entrada'];
   const heads=['Día','Ensayo','Tiempo (s)','Errores','Trazo dentro (%)','Trazo fuera (mm)','Recorrido (%)','Completo','Entrada'];
   $('tbl').innerHTML='<thead><tr>'+heads.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+R.map(r=>'<tr>'+cols.map(c=>`<td>${esc(String(r[c]))}</td>`).join('')+'</tr>').join('')+'</tbody>';
@@ -215,7 +221,7 @@ function renderResults(){
 }
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function chart(svg,key){
-  const R=session?session.records:[];if(!R.length)return;
+  const R=view().R;if(!R.length)return;
   const W=svg.clientWidth,H=svg.clientHeight,pl=38,pr=12,pt=12,pb=28,iw=W-pl-pr,ih=H-pt-pb;
   const vals=R.map(r=>r[key]),top=Math.max(...vals),max=key==='errores'?Math.max(4,Math.ceil(top/4)*4):key==='dentro_pct'?100:Math.max(1,top)*1.1,n=R.length;
   const X=i=>pl+(n===1?iw/2:i*iw/(n-1)),Y=v=>pt+ih-v/max*ih;
