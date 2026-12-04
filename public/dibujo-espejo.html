@@ -135,12 +135,12 @@ function makeTrack(R, w){
   return {P,L,w,R,nearest,at,start:P[0]};
 }
 class Trial{
-  constructor(tr,now){this.tr=tr;this.t0=now;this.errors=0;this.inside=true;this.N=120;this.bins=new Uint8Array(120);this.n=0;this.trail=[];this.was=false;this.lenIn=0;this.lenOut=0;this.last=null;}
+  constructor(tr,now){this.tr=tr;this.t0=now;this.errors=0;this.inside=true;this.N=120;this.bins=new Uint8Array(120);this.n=0;this.trail=[];this.was=false;this.lenIn=0;this.lenOut=0;this.last=null;this.sIn=0;this.sOut=0;}
   step(contact,x,z){
     if(!contact){this.was=false;this.last=null;return null;}
     const {d,s}=this.tr.nearest(x,z),w=this.tr.w;let ev=null;
     if(this.last){const seg=Math.hypot(x-this.last[0],z-this.last[1]);if(d<=w)this.lenIn+=seg;else this.lenOut+=seg;}
-    this.last=[x,z];
+    this.last=[x,z];if(d<=w)this.sIn++;else this.sOut++;
     if(this.inside&&d>w){this.inside=false;this.errors++;ev='error';}
     else if(!this.inside&&d<w-0.0015)this.inside=true;
     if(d<=Math.max(3*w,0.02)){const b=Math.min(this.N-1,Math.floor(s/this.tr.L*this.N));if(!this.bins[b]){this.bins[b]=1;this.n++;}}
@@ -148,7 +148,8 @@ class Trial{
     return ev;
   }
   coverage(){return this.n/this.N;}
-  precision(){const t=this.lenIn+this.lenOut;return t>0?this.lenIn/t:1;}
+  // % del tiempo de trazo dentro de la pista (muestras), como Bootsma et al. (2018) y Balslev et al. (2002)
+  precision(){const t=this.sIn+this.sOut;return t>0?this.sIn/t:1;}
 }
 class Session{
   constructor(cfg,tr){this.cfg=cfg;this.tr=tr;this.block=1;this.trial=1;this.phase='ready';this.records=[];this.cur=null;this.needLift=false;this.tBetween=0;this.onStart=null;this.onFinish=null;this.onError=null;}
