@@ -159,7 +159,10 @@ class Trial{
     this.last=[x,z];if(d<=w)this.sIn++;else this.sOut++;
     if(this.inside&&d>w){this.inside=false;this.errors++;ev='error';}
     else if(!this.inside&&d<w-0.0015)this.inside=true;
-    if(d<=Math.max(3*w,0.02)){const b=Math.min(this.N-1,Math.floor(s/this.tr.L*this.N));if(!this.bins[b]){this.bins[b]=1;this.n++;}}
+    if(d<=Math.max(3*w,0.02)){const N=this.N,b=Math.min(N-1,Math.floor(s/this.tr.L*N)),mark=i=>{i=(i+N)%N;if(!this.bins[i]){this.bins[i]=1;this.n++;}};
+      // un movimiento rápido puede saltar tramos: si el salto es corto y el trazo es continuo, se cuentan los intermedios
+      if(this.was&&this.lastBin!=null){let dl=b-this.lastBin;if(dl>N/2)dl-=N;if(dl<-N/2)dl+=N;if(Math.abs(dl)<=6)for(let k=1;k<Math.abs(dl);k++)mark(this.lastBin+Math.sign(dl)*k);}
+      mark(b);this.lastBin=b;}
     this.trail.push([x,z,this.inside?0:1,this.was?0:1]);this.was=true;
     return ev;
   }
@@ -233,7 +236,7 @@ document.querySelector(`input[name=modo][value=${S.modo||'individual'}]`).checke
 function renderResults(){
   const R=S.records;if(!R.length)return;
   unlock(4);unlock(5);
-  $('resIntro').textContent=`${R.length} ensayos en ${Math.max(...R.map(r=>r.dia))} "días". Errores = veces que saliste de la pista; tiempo = segundos por ensayo (límite: 120).`;
+  $('resIntro').textContent=(S.diag&&S.diag.mode==='mouse'?'Hecho sin visor, con el mouse. ':'')+`${R.length} ensayos en ${Math.max(...R.map(r=>r.dia))} "días". Errores = veces que saliste de la pista; tiempo = segundos por ensayo (límite: 120).`;
   const f=[['Errores: primer → último ensayo',`${R[0].errores} → ${R.at(-1).errores}`],['Tiempo: primer → último ensayo',`${R[0].tiempo_s} → ${R.at(-1).tiempo_s} s`]];
   if(S.memoria!=null)f.push(['Número que retuviste',S.memoria?'Correcto':'Incorrecto']);
   if(S.recuerda!=null)f.push(['¿Recuerdas haber hecho la tarea?',S.recuerda?'Sí':'No']);
@@ -284,7 +287,7 @@ $('bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writ
 if(S.records.length)renderResults();
 
 // ---------- Tarea sin visor (mouse), para vista previa del profesor ----------
-const cv=$('cv'),c2=cv.getContext('2d');let mSess=null,mTrack=null,mouse={x:0,z:0,down:false,over:false},geo={},mRun=false;
+const cv=$('cv'),c2=cv.getContext('2d');let mSaved=false,mSess=null,mTrack=null,mouse={x:0,z:0,down:false,over:false},geo={},mRun=false;
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
 function mResize(){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;c2.setTransform(dpr,0,0,dpr,0,0);geo={cx:r.width/2,cy:r.height/2+8,sc:Math.min(r.width,r.height)*0.4/CFG.R};}
@@ -294,10 +297,11 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);toL(e);m
 cv.addEventListener('pointermove',e=>{toL(e);mouse.over=true;});
 for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,()=>mouse.down=false);
 cv.addEventListener('pointerleave',()=>mouse.over=false);
-$('bMouse').addEventListener('click',()=>{$('mouseBox').hidden=false;mTrack=makeTrack(CFG.R,CFG.w);mSess=new Session(CFG,mTrack);mRun=true;mResize();});
+$('bMouse').addEventListener('click',()=>{$('mouseBox').hidden=false;mTrack=makeTrack(CFG.R,CFG.w);mSess=new Session(CFG,mTrack);mSess.onFinish=()=>{S.records=mSess.records;S.diag={mode:'mouse'};save();};mSaved=false;S.records=[];S.memoria=null;S.recuerda=null;S.modo=modo();save();mRun=true;mResize();});
 function mDraw(now){
   if(!mRun)return;const s=mSess,{cx,cy,sc}=geo,r=cv.getBoundingClientRect(),S2=(x,z)=>[cx+x*sc,cy-z*sc];
   if(s.phase==='between')s.resume();
+  if(s.phase==='done'&&!mSaved){mSaved=true;S.records=s.records;S.diag={mode:'mouse'};S.modo=modo();save();renderResults();setTimeout(()=>$('st4').scrollIntoView({behavior:'smooth'}),400);}
   s.update(mouse.down,mouse.x,mouse.z,now,'mouse');
   c2.clearRect(0,0,r.width,r.height);c2.lineJoin='round';c2.lineCap='round';
   const path=()=>{c2.beginPath();mTrack.P.forEach((p,i)=>{const [a,b]=S2(p[0],p[1]);i?c2.lineTo(a,b):c2.moveTo(a,b);});c2.closePath();};
@@ -305,7 +309,7 @@ function mDraw(now){
   const [sx,sy]=S2(...mTrack.start);c2.beginPath();c2.arc(sx,sy,s.startR*sc*0.7,0,7);c2.fillStyle=css('--ok');c2.fill();
   const c=s.cur;if(c){c2.lineWidth=2;let p=null;for(const t of c.trail){const [a,b]=S2(t[0],t[1]);if(p&&!t[3]){c2.beginPath();c2.moveTo(p[0],p[1]);c2.lineTo(a,b);c2.strokeStyle=t[2]?css('--err'):css('--acc');c2.stroke();}p=[a,b];}}
   if(mouse.over||mouse.down){const [a,b]=S2(mouse.x,mouse.z);c2.beginPath();c2.arc(a,b,5,0,7);c2.fillStyle=css('--acc');c2.fill();}
-  $('mouseMsg').textContent=s.phase==='done'?`Vista previa terminada: ${s.records.map(r=>r.errores+' errores/'+r.tiempo_s+' s').join(' · ')}. (No se guarda.)`:s.phase==='running'?`Día ${s.block}, ensayo ${s.trial}: ${c.errors} errores · ${((now-c.t0)/1000).toFixed(0)} s · recorrido ${Math.round(c.coverage()*100)}%`:`Día ${s.block}, ensayo ${s.trial}: presiona el botón del mouse sobre el punto verde y recorre la estrella. El movimiento sale invertido, como en el espejo.`;
+  $('mouseMsg').textContent=s.phase==='done'?'Terminaste los 6 ensayos. Tu curva está en el paso 4.':s.phase==='running'?`Día ${s.block}, ensayo ${s.trial}: ${c.errors} errores · ${((now-c.t0)/1000).toFixed(0)} s · recorrido ${Math.round(c.coverage()*100)}%`:`Día ${s.block}, ensayo ${s.trial}: presiona el botón del mouse sobre el punto verde y recorre la estrella. El movimiento sale invertido, como en el espejo.`;
 }
 (function loop(now){mDraw(now);requestAnimationFrame(loop);})(performance.now());
 
