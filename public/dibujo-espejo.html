@@ -285,6 +285,7 @@ const note=$('xrNote');
   if(ok){$('bVR').disabled=false;note.textContent='Realidad virtual disponible. Siéntate frente a una mesa real antes de entrar.';}
   else note.textContent=inFrame?'La realidad virtual no arranca dentro de la página de Claude. Abre la copia independiente desde un enlace HTTPS en el navegador del Quest 3.':'Este navegador no tiene realidad virtual. Ábrelo en el navegador del Meta Quest 3 desde un enlace HTTPS.';
 })();
+if(location.hash==='#vista3d')threeP.then(T=>T&&startVR(T,null));
 $('bVR').addEventListener('click',async()=>{
   const THREE=await threeP;if(!THREE){note.textContent='No se pudo cargar la biblioteca 3D. Revisa la conexión a internet.';return;}
   let xs;try{xs=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});}catch(e){note.textContent='El visor rechazó la sesión: '+e.message;return;}
@@ -292,33 +293,39 @@ $('bVR').addEventListener('click',async()=>{
 });
 
 function startVR(THREE,xs){
+  const preview=!xs;
   const c=cfg();track=makeTrack(c.R,c.w);session=new Session(c,track);wire();
   diag={mode:'',jitter:null,frames:0,tracked:0};vrActive=true;
   const renderer=new THREE.WebGLRenderer({antialias:true,stencil:true});
-  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
-  renderer.domElement.style.display='none';document.body.appendChild(renderer.domElement);
+  renderer.xr.enabled=!preview;renderer.xr.setReferenceSpaceType('local-floor');
+  renderer.domElement.style.display=preview?'block':'none';document.body.appendChild(renderer.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x1b2230);
   const camera=new THREE.PerspectiveCamera(70,1,0.01,50);
+  if(preview){renderer.setSize(900,640);camera.aspect=900/640;camera.updateProjectionMatrix();camera.position.set(0,1.25,0.42);camera.lookAt(0,0.82,-0.2);}
   scene.add(new THREE.HemisphereLight(0xffffff,0x3a4250,1.6));
   const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(0.5,2,1);scene.add(sun);
   const grid=new THREE.GridHelper(12,48,0x3a4457,0x283041);scene.add(grid);
   const frame=new THREE.Group();scene.add(frame);
   const MZ=-0.17,MW=0.52,MH=0.36,TOP=-0.008;
-  const st=m=>{m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=THREE.EqualStencilFunc;m.stencilFail=THREE.KeepStencilOp;m.stencilZFail=THREE.KeepStencilOp;m.stencilZPass=THREE.KeepStencilOp;return m;};
+  const st=m=>m; // el reflejo se recorta con una pared con ventana (no depende del stencil, que no todos los visores ofrecen)
   // Mesa virtual (coincide con la mesa real tras calibrar)
   const tableGeo=new THREE.BoxGeometry(0.8,0.03,0.5);
   const table=new THREE.Mesh(tableGeo,new THREE.MeshStandardMaterial({color:0x9b7a58,roughness:.85}));table.position.set(0,TOP-0.015,MZ+0.25);frame.add(table);
-  // Espejo: máscara de stencil + marco + vidrio
-  const mask=new THREE.Mesh(new THREE.PlaneGeometry(MW,MH),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp}));
-  mask.position.set(0,TOP+MH/2,MZ);mask.renderOrder=1;frame.add(mask);
-  const frameMat=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.5});
-  for(const [w,h,x,y] of [[MW+0.03,0.015,0,TOP+MH+0.0075],[0.015,MH+0.015,-MW/2-0.0075,TOP+MH/2],[0.015,MH+0.015,MW/2+0.0075,TOP+MH/2]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,0.02),frameMat);b.position.set(x,y,MZ-0.011);frame.add(b);}
-  const back=new THREE.Mesh(new THREE.BoxGeometry(MW+0.03,MH+0.02,0.01),frameMat);back.position.set(0,TOP+MH/2,MZ-0.03);frame.add(back);
-  const glass=new THREE.Mesh(new THREE.PlaneGeometry(MW,MH),new THREE.MeshBasicMaterial({color:0x9fc4ff,transparent:true,opacity:0.07,depthWrite:false}));glass.position.copy(mask.position);glass.position.z+=0.001;glass.renderOrder=3;frame.add(glass);
+  // Espejo inclinado hacia el usuario, dentro de una pared con ventana. Lo reflejado queda detrás del plano
+  // del espejo, así que solo se ve por la ventana (sin depender del stencil, que no todos los visores ofrecen).
+  const A=-0.35,sA=Math.sin(A),cA=Math.cos(A); // negativo: la parte de arriba se inclina hacia el usuario
+  const rig=new THREE.Group();rig.position.set(0,TOP,MZ);rig.rotation.x=-A;frame.add(rig);
+  const wallMat=new THREE.MeshStandardMaterial({color:0x3b4352,roughness:.9});
+  const SW=1.5-MW/2;
+  for(const [w,h,x,y] of [[3,0.6,0,MH+0.3],[SW,MH,-(MW/2+SW/2),MH/2],[SW,MH,MW/2+SW/2,MH/2]]){const b=new THREE.Mesh(new THREE.PlaneGeometry(w,h),wallMat);b.position.set(x,y,0);rig.add(b);}
+  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshBasicMaterial({color:0x161b24}));backdrop.position.set(0,TOP+0.5,MZ-1.4);frame.add(backdrop);
+  const low=new THREE.Mesh(new THREE.PlaneGeometry(3,1.2),wallMat);low.position.set(0,TOP-0.6,MZ);frame.add(low);
+  const frameMat=new THREE.MeshStandardMaterial({color:0x1c2027,roughness:.5});
+  for(const [w,h,x,y] of [[MW+0.04,0.02,0,MH+0.01],[0.02,MH+0.02,-MW/2-0.01,MH/2],[0.02,MH+0.02,MW/2+0.01,MH/2]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,0.02),frameMat);b.position.set(x,y,0.01);rig.add(b);}
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(MW,MH),new THREE.MeshBasicMaterial({color:0xcfe0ff,transparent:true,opacity:0.05,depthWrite:false}));glass.position.set(0,MH/2,0.001);glass.renderOrder=3;rig.add(glass);
   // Mundo reflejado (solo visible dentro del espejo)
-  const refl=new THREE.Group();refl.matrixAutoUpdate=false;refl.matrix.makeTranslation(0,0,2*MZ).multiply(new THREE.Matrix4().makeScale(1,1,-1));frame.add(refl);
+  const refl=new THREE.Group();refl.matrixAutoUpdate=false;{const pn=TOP*sA+MZ*cA;refl.matrix.set(1,0,0,0, 0,1-2*sA*sA,-2*sA*cA,2*pn*sA, 0,-2*sA*cA,1-2*cA*cA,2*pn*cA, 0,0,0,1);}frame.add(refl);
   const add=(m,o)=>{m.renderOrder=2;refl.add(m);return m;};
-  const rt=add(new THREE.Mesh(tableGeo,st(new THREE.MeshStandardMaterial({color:0x9b7a58,roughness:.85}))));rt.position.copy(table.position);
   function bandGeo(hw,y){
     const pos=[],P=track.P,push=(a,b,cc)=>pos.push(a[0],y,a[1],b[0],y,b[1],cc[0],y,cc[1]);
     for(let i=0;i<10;i++){const a=P[i],b=P[(i+1)%10],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),nx=-dz/l*hw,nz=dx/l*hw;
@@ -328,15 +335,16 @@ function startVR(THREE,xs){
   }
   add(new THREE.Mesh(bandGeo(track.w+0.0015,TOP+0.0006),st(new THREE.MeshBasicMaterial({color:0x18212e,side:THREE.DoubleSide}))));
   add(new THREE.Mesh(bandGeo(track.w,TOP+0.0012),st(new THREE.MeshBasicMaterial({color:0xfffdf8,side:THREE.DoubleSide}))));
-  const startM=add(new THREE.Mesh(new THREE.CircleGeometry(session.startR*0.7,24),st(new THREE.MeshBasicMaterial({color:0x22b07d,side:THREE.DoubleSide,transparent:true,opacity:.85}))));
+  const startM=add(new THREE.Mesh(new THREE.CircleGeometry(session.startR,28),st(new THREE.MeshBasicMaterial({color:0x22b07d,side:THREE.DoubleSide,transparent:true,opacity:.9}))));
   startM.rotation.x=-Math.PI/2;startM.position.set(track.start[0],TOP+0.0018,track.start[1]);
-  const MAXD=9000,dot=new THREE.InstancedMesh(new THREE.CircleGeometry(0.0016,8).rotateX(-Math.PI/2),st(new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),MAXD);
+  const pin=add(new THREE.Mesh(new THREE.ConeGeometry(0.007,0.02,16),st(new THREE.MeshStandardMaterial({color:0x22b07d}))));pin.rotation.x=Math.PI;pin.position.set(track.start[0],TOP+0.03,track.start[1]);
+  const MAXD=9000,dot=new THREE.InstancedMesh(new THREE.CircleGeometry(0.0025,8).rotateX(-Math.PI/2),st(new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),MAXD);
   dot.setColorAt(0,new THREE.Color());dot.count=0;add(dot);
   const cursor=add(new THREE.Mesh(new THREE.SphereGeometry(0.004,12,8),st(new THREE.MeshStandardMaterial({color:0xff9a2e,emissive:0x552200}))));cursor.visible=false;
   const jointMat=st(new THREE.MeshStandardMaterial({color:0xe0b8a0,roughness:.6})),jointGeo=new THREE.SphereGeometry(1,10,8);
   // Panel de texto
   const cnv=document.createElement('canvas');cnv.width=1024;cnv.height=300;const g2=cnv.getContext('2d');const tex=new THREE.CanvasTexture(cnv);
-  const hudM=new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.164),new THREE.MeshBasicMaterial({map:tex,transparent:true}));hudM.position.set(0,TOP+MH+0.12,MZ-0.005);frame.add(hudM);
+  const hudM=new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.164),new THREE.MeshBasicMaterial({map:tex,transparent:true}));hudM.position.set(0,MH+0.15,0.02);rig.add(hudM);
   let lastHud='';
   function hud(lines){const k=lines.join('|');if(k===lastHud)return;lastHud=k;g2.clearRect(0,0,1024,300);g2.fillStyle='rgba(17,22,31,.92)';g2.beginPath();g2.roundRect(0,0,1024,300,36);g2.fill();g2.fillStyle='#fff';g2.font='bold 52px sans-serif';g2.fillText(lines[0],40,80);g2.font='38px sans-serif';g2.fillStyle='#d6dde8';lines.slice(1).forEach((l,i)=>g2.fillText(l,40,145+i*56));tex.needsUpdate=true;}
   // Entradas: manos y controles
@@ -359,8 +367,10 @@ function startVR(THREE,xs){
   function recal(){calibrated=false;buf=[];session.abort();}
   session.onError=()=>{const t=tipOf();if(t&&t.src&&t.src.gamepad&&t.src.gamepad.hapticActuators&&t.src.gamepad.hapticActuators[0])try{t.src.gamepad.hapticActuators[0].pulse(0.6,40);}catch(e){}};
   const hn=c.hand==='right'?'derecho':'izquierdo';
+  let pv=0;
   renderer.setAnimationLoop(()=>{
     const now=performance.now();camera.getWorldPosition(head);
+    if(preview&&!calibrated&&++pv>3)calibrate(new THREE.Vector3(0,0.75,0),null);
     if(!placed&&head.y>0.6){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();frame.position.set(head.x+fwd.x*0.45,head.y-0.5,head.z+fwd.z*0.45);frame.rotation.set(0,Math.atan2(-fwd.x,-fwd.z),0);placed=true;}
     const tip=tipOf();diag.frames++;if(tip){diag.tracked++;diag.mode=tip.mode;}
     if(pinchOther()){if(!pinchT)pinchT=now;else if(now-pinchT>1200){recal();pinchT=0;}}else pinchT=0;
@@ -382,7 +392,7 @@ function startVR(THREE,xs){
         if(lastDot&&!t[3]&&Math.hypot(t[0]-lastDot[0],t[1]-lastDot[1])<0.0015)continue;
         lastDot=t;dot.setMatrixAt(dot.count,new THREE.Matrix4().makeTranslation(t[0],TOP+0.0016,t[1]));dot.setColorAt(dot.count,new THREE.Color(t[2]?0xc8102e:0x1f4fa3));dot.count++;}
         dot.instanceMatrix.needsUpdate=true;if(dot.instanceColor)dot.instanceColor.needsUpdate=true;}
-      startM.material.opacity=session.phase==='running'?0.3:0.85;
+      startM.material.opacity=session.phase==='running'?0.3:0.9;pin.visible=session.phase!=='running';
       const s=session,ttl=`Día ${Math.min(s.block,c.blocks)} de ${c.blocks} · Ensayo ${s.trial} de ${c.perBlock}`,lost=tip?'':'No veo tu mano.';
       if(s.phase==='running')hud([ttl,`Errores: ${cur.errors}   Dentro: ${Math.round(cur.precision()*100)}%   Tiempo: ${((now-cur.t0)/1000).toFixed(1)} s`,cur.coverage()<0.85?`Recorrido: ${Math.round(cur.coverage()*100)}% (se necesita 85%)`:'Recorrido completo: regresa al punto verde',lost]);
       else if(s.phase==='ready')hud([ttl,s.needLift?'Levanta el dedo de la mesa.':'Mira solo el espejo y toca el punto verde.',s.records.length?`Ensayo anterior: ${s.records.at(-1).errores} errores, ${s.records.at(-1).dentro_pct}% dentro, ${s.records.at(-1).tiempo_s} s`:'Recorre la pista sin salirte.',lost||'Recalibrar: pellizco con la otra mano 1 s.']);
@@ -393,6 +403,7 @@ function startVR(THREE,xs){
       m.visible=!!(h.userData.h&&j.visible);if(m.visible){if(j.jointRadius)m.scale.setScalar(j.jointRadius);m.position.copy(frame.worldToLocal(j.getWorldPosition(tmp)));}}}
     renderer.render(scene,camera);
   });
+  if(preview)return;
   renderer.xr.setSession(xs);
   xs.addEventListener('end',()=>{renderer.setAnimationLoop(null);renderer.dispose();renderer.domElement.remove();vrActive=false;renderResults();$('results').scrollIntoView();});
 }
