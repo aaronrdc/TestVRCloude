@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H.M.: aprender sin recordar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio, humano, de laboratorio clínico; respeta a la persona real del caso.
+   IDEA: el cuaderno de laboratorio de Brenda Milner: pasos numerados, registros, una estrella dibujada.
+   PICTURE: la estrella de doble contorno y, al final, tu curva junto al patrón de H.M.
+   COLOUR and TYPE: papel cálido, tinta azul noche, rojo lápiz; titulares en Source Serif 4, texto en Public Sans.
+   LAYOUT: una columna de pasos que se desbloquean; tarjetas de 720px; se apila en móvil. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#10151d);--paper:light-dark(#fffdf8,#18202b);--ink:light-dark(#18212e,#e7ebf1);--mute:light-dark(#5b6574,#9ba6b5);--line:light-dark(#dcd6c9,#2b3545);--acc:light-dark(#1f4fa3,#86abff);--err:light-dark(#c8102e,#ff6b7d);--ok:light-dark(#11835b,#43d19a);--soft:light-dark(#ece6da,#1f2835)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;line-height:1.1;text-wrap:balance;margin:0}
+button,input,select{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:780px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 64px}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{color:var(--mute);margin:.7em 0 0;max-width:62ch}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:24px;align-items:center}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-width:160px}}
+.step{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:22px}
+.step.locked{opacity:.5;pointer-events:none}
+.step h2{font-size:24px;display:flex;gap:12px;align-items:baseline}
+.step h2 span{font-family:"Public Sans",sans-serif;font-size:14px;color:var(--mute);font-weight:600}
+.step p{margin:.6em 0}
+.btn{min-height:44px;padding:10px 20px;border-radius:999px;border:1px solid var(--acc);background:transparent;color:var(--acc);font-weight:600;cursor:pointer}
+.btn.main{background:var(--acc);color:var(--paper)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.seg label{flex:1 1 200px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--bg)}
+.seg input{margin-right:8px}
+.seg label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.small{font-size:14px;color:var(--mute)}
+</style>
+<div class="wrap">
+<header class="hero">
+<div>
+<h1>H.M.: aprender sin recordar</h1>
+<p>En 1953, una cirugía dejó a Henry Molaison sin poder formar recuerdos nuevos. Aun así, aprendió a dibujar una estrella viéndola en un espejo. Hoy harás su tarea.</p>
+</div>
+<svg viewBox="0 0 120 120" role="img" aria-label="Estrella de doble contorno">
+<polygon points="60,8 72,44 110,44 79,66 91,104 60,82 29,104 41,66 10,44 48,44" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="round" opacity=".9"/>
+<polygon points="60,8 72,44 110,44 79,66 91,104 60,82 29,104 41,66 10,44 48,44" fill="none" stroke="var(--paper)" stroke-width="6" stroke-linejoin="round"/>
+<path d="M60 14 L70 44" stroke="var(--err)" stroke-width="2" fill="none"/><circle cx="60" cy="12" r="5" fill="var(--ok)"/>
+</svg>
+</header>
+
+<section class="step" id="st1">
+<h2><span>Paso 1</span>¿Cómo vas a trabajar?</h2>
+<div class="seg" role="radiogroup" aria-label="Modo de trabajo">
+<label><input type="radio" name="modo" value="individual" checked><b>Individual</b><br><span class="small">Haces la tarea y respondes la reflexión por tu cuenta.</span></label>
+<label><input type="radio" name="modo" value="parejas"><b>En parejas</b><br><span class="small">Los dos la hacen al mismo tiempo y al final comparan sus curvas.</span></label>
+</div>
+<div class="seg" role="radiogroup" aria-label="Mano que traza">
+<label><input type="radio" name="mano" value="right" checked><b>Trazo con la mano derecha</b></label>
+<label><input type="radio" name="mano" value="left"><b>Trazo con la mano izquierda</b></label>
+</div>
+<p class="small" style="margin-top:14px">Antes de empezar responde una pregunta: ¿se puede aprender algo sin recordar haberlo aprendido?</p>
+</section>
+
+<style>
+.q{margin:16px 0 0;padding:0;border:0}
+.q legend{font-weight:600;margin-bottom:6px}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;cursor:pointer}
+.q label:hover{background:var(--soft)}
+.q input{margin-top:5px;flex:none;width:18px;height:18px}
+.q.right label.correct{background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.score{font-size:20px;font-weight:800;margin-top:14px}
+</style>
+<section class="step" id="st2">
+<h2><span>Paso 2</span>Antes de entrar: 5 preguntas</h2>
+<p class="small">No cuenta para calificación. Sirve para comparar lo que sabías antes y después.</p>
+<form id="pre"></form>
+<div class="row"><button class="btn main" id="bPre">Guardar respuestas</button><span id="preMsg" class="small" aria-live="polite"></span></div>
+</section>
+
+<section class="step locked" id="st3">
+<h2><span>Paso 3</span>Entra a la experiencia (unos 15 minutos)</h2>
+<ol>
+<li>Siéntate frente a una mesa con espacio libre a tu alrededor.</li>
+<li>Ponte el visor y pulsa <b>Entrar</b>. Apoya la punta del índice en la mesa para calibrarla.</li>
+<li>Para avanzar, toca con el dedo los botones verdes que aparecen sobre la mesa, a tu derecha.</li>
+<li>Durante la tarea mira solo el espejo. Cada ensayo tiene un límite de 2 minutos.</li>
+</ol>
+<div class="row"><button class="btn main" id="bVR" disabled>Entrar</button><button class="btn" id="bMouse">Probar la tarea sin visor</button></div>
+<p class="small" id="xrNote" aria-live="polite">Comprobando si este navegador tiene realidad virtual…</p>
+<div id="mouseBox" hidden>
+<canvas id="cv" style="width:100%;aspect-ratio:1/0.85;background:var(--paper);border:1px solid var(--line);border-radius:12px;touch-action:none;margin-top:12px;display:block" aria-label="Estrella vista en el espejo"></canvas>
+<p class="small" id="mouseMsg" aria-live="polite"></p>
+</div>
+</section>
+
+<style>
+.fig{position:relative;min-height:230px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px}
+@media(max-width:640px){.pair{grid-template-columns:minmax(0,1fr)}}
+.ct{font-size:14px;font-weight:600;margin:0 0 4px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0;font-variant-numeric:tabular-nums}
+.facts span{display:block;font-size:13px;color:var(--mute)}.facts b{font-size:22px}
+textarea{width:100%;min-height:90px;font:15px/1.5 "Public Sans",sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
+.prompt{margin-top:16px}
+.prompt label{font-weight:600}
+details{margin-top:18px}summary{cursor:pointer;color:var(--mute);font-size:14px}
+#csv{font:12px/1.4 ui-monospace,monospace;min-height:120px}
+</style>
+<section class="step locked" id="st4">
+<h2><span>Paso 4</span>Tu curva y la de H.M.</h2>
+<p id="resIntro" class="small">Aparece al salir de la experiencia.</p>
+<div class="facts" id="facts"></div>
+<div class="pair">
+<div><p class="ct">Tus errores por ensayo</p><div class="fig"><svg id="chErr" role="img" aria-label="Tus errores por ensayo"></svg></div></div>
+<div><p class="ct">Tu tiempo por ensayo (s)</p><div class="fig"><svg id="chTime" role="img" aria-label="Tu tiempo por ensayo"></svg></div></div>
+</div>
+<div style="margin-top:18px"><p class="ct">Patrón descrito para H.M. (esquema)</p><div class="fig" style="min-height:170px"><svg id="chHM" role="img" aria-label="Esquema: los errores de H.M. bajaron a lo largo de tres días"></svg></div>
+<p class="small">Esquema basado en la descripción de Milner, no datos originales: 30 ensayos en 3 días, con mejora constante aunque H.M. no sabía que ya había hecho la tarea (Milner, Squire y Kandel, 1998).</p></div>
+<p class="small">En pocos ensayos suele bajar más el tiempo que los errores; en estudios con esta tarea la práctica mejoró el tiempo pero no el porcentaje de error (Bootsma et al., 2018). Mira las dos curvas.</p>
+<div id="prompts"></div>
+</section>
+
+<section class="step locked" id="st5">
+<h2><span>Paso 5</span>Las mismas 5 preguntas, otra vez</h2>
+<form id="post"></form>
+<div class="row"><button class="btn main" id="bPost">Ver mi resultado</button></div>
+<div class="score" id="postScore" aria-live="polite"></div>
+<details><summary>Datos para el profesor (CSV)</summary><textarea id="csv" readonly></textarea><div class="row"><button class="btn" id="bCopy">Copiar CSV</button></div></details>
+</section>
+<p class="small" style="margin-top:28px">Experiencia basada en Scoville y Milner (1957), Milner, Squire y Kandel (1998), Gabrieli et al. (1993), Annese et al. (2014) y Corkin (2002). Versión 1, en piloto: preguntas y contenido pendientes de validación por un especialista en neuropsicología.</p>
+</div>
+
+<script>
+// ---------- Lógica de la tarea (unidades en metros, plano de la mesa x-z) ----------
+function makeTrack(R, w){
+  const P=[];
+  for(let k=0;k<10;k++){const r=k%2?R*0.5:R,a=-Math.PI/2+k*Math.PI/5;P.push([r*Math.cos(a),r*Math.sin(a)]);}
+  const segs=[];let L=0;
+  for(let i=0;i<10;i++){const a=P[i],b=P[(i+1)%10],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);segs.push({a,dx,dz,len,s0:L});L+=len;}
+  function nearest(x,z){let best=1e9,bs=0;for(const g of segs){let t=((x-g.a[0])*g.dx+(z-g.a[1])*g.dz)/(g.len*g.len);t=Math.max(0,Math.min(1,t));const d=Math.hypot(x-(g.a[0]+t*g.dx),z-(g.a[1]+t*g.dz));if(d<best){best=d;bs=g.s0+t*g.len;}}return {d:best,s:bs};}
+  function at(s){for(const g of segs)if(s<=g.s0+g.len){const t=(s-g.s0)/g.len;return [g.a[0]+t*g.dx,g.a[1]+t*g.dz];}return P[0];}
+  return {P,L,w,R,nearest,at,start:P[0]};
+}
+class Trial{
+  constructor(tr,now){this.tr=tr;this.t0=now;this.errors=0;this.inside=true;this.N=120;this.bins=new Uint8Array(120);this.n=0;this.trail=[];this.was=false;this.lenOut=0;this.last=null;this.sIn=0;this.sOut=0;}
+  step(contact,x,z){
+    if(!contact){this.was=false;this.last=null;return null;}
+    const {d,s}=this.tr.nearest(x,z),w=this.tr.w;let ev=null;
+    if(this.last&&d>w)this.lenOut+=Math.hypot(x-this.last[0],z-this.last[1]);
+    this.last=[x,z];if(d<=w)this.sIn++;else this.sOut++;
+    if(this.inside&&d>w){this.inside=false;this.errors++;ev='error';}
+    else if(!this.inside&&d<w-0.0015)this.inside=true;
+    if(d<=Math.max(3*w,0.02)){const b=Math.min(this.N-1,Math.floor(s/this.tr.L*this.N));if(!this.bins[b]){this.bins[b]=1;this.n++;}}
+    this.trail.push([x,z,this.inside?0:1,this.was?0:1]);this.was=true;
+    return ev;
+  }
+  coverage(){return this.n/this.N;}
+  precision(){const t=this.sIn+this.sOut;return t>0?this.sIn/t:1;}
+}
+// Fases: ready -> running -> (ready | between | done). "between" espera a que la escena externa llame resume().
+class Session{
+  constructor(cfg,tr){this.cfg=cfg;this.tr=tr;this.block=1;this.trial=1;this.phase='ready';this.records=[];this.cur=null;this.needLift=false;this.onFinish=null;this.onError=null;}
+  get startR(){return Math.max(this.tr.w*1.5,0.015);}
+  nearStart(x,z){return Math.hypot(x-this.tr.start[0],z-this.tr.start[1])<this.startR;}
+  resume(){if(this.phase==='between'){this.phase='ready';this.needLift=true;}}
+  update(contact,x,z,now,mode){
+    if(this.phase==='done'||this.phase==='between')return;
+    if(!contact)this.needLift=false;
+    if(this.phase==='ready'){if(contact&&!this.needLift&&this.nearStart(x,z)){this.cur=new Trial(this.tr,now);this.phase='running';}return;}
+    const c=this.cur,ev=c.step(contact,x,z);
+    if(ev&&this.onError)this.onError();
+    const el=now-c.t0,done=el>3000&&c.coverage()>=0.85&&this.nearStart(x,z);
+    if(done||el>=this.cfg.limit)this.finish(now,done,mode);
+  }
+  finish(now,complete,mode){
+    const c=this.cur;
+    this.records.push({dia:this.block,ensayo:this.trial,tiempo_s:+(Math.min(now-c.t0,this.cfg.limit)/1000).toFixed(1),errores:c.errors,dentro_pct:Math.round(c.precision()*100),fuera_mm:Math.round(c.lenOut*1000),recorrido_pct:Math.round(c.coverage()*100),completo:complete?'sí':'no',entrada:mode||''});
+    this.trial++;this.needLift=true;
+    if(this.trial>this.cfg.perBlock){this.trial=1;this.block++;this.phase=this.block>this.cfg.blocks?'done':'between';}
+    else this.phase='ready';
+    if(this.onFinish)this.onFinish();
+  }
+}
+</script>
+
+<script type="module">
+{
+const $=id=>document.getElementById(id);
+const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const threeP=import(THREE_URL).catch(()=>null);
+const CFG={perBlock:2,blocks:3,limit:120000,w:0.009,R:0.09};
+const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const modo=()=>document.querySelector('input[name=modo]:checked').value;
+const mano=()=>document.querySelector('input[name=mano]:checked').value;
+
+// ---------- Estado del alumno (se guarda en este navegador) ----------
+let S={pre:null,post:null,records:[],diag:{},memoria:null,recuerda:null,modo:'individual',fecha:''};
+try{const s=JSON.parse(localStorage.getItem('hm-v1')||'null');if(s)S=Object.assign(S,s);}catch(e){}
+const save=()=>{try{localStorage.setItem('hm-v1',JSON.stringify(S));}catch(e){}};
+
+// ---------- Preguntas (borrador, pendiente de validación experta) ----------
+const Q=[
+ {t:'¿Qué estructuras se extirparon a H.M. en ambos lados del cerebro?',o:['El cerebelo','Estructuras del lóbulo temporal medial, incluido el hipocampo','La corteza motora','El tronco encefálico'],a:1},
+ {t:'Después de la cirugía, ¿qué capacidad quedó gravemente afectada?',o:['Formar recuerdos nuevos de hechos y eventos','Hablar y comprender el lenguaje','Mover las manos con precisión','Recordar lo que se le acababa de decir mientras no se distrajera'],a:0},
+ {t:'En la tarea de dibujo en espejo, H.M.…',o:['No logró mejorar en ningún ensayo','Mejoró y recordaba claramente haber practicado','Mejoró a lo largo de los días aunque no recordaba haber hecho la tarea','Solo mejoró cuando le recordaban la práctica'],a:2},
+ {t:'¿Cómo se manifiesta la memoria procedimental?',o:['Al recordar de forma consciente cuándo se aprendió algo','En el desempeño: se nota al ejecutar la tarea','Solo en la memoria inmediata','Únicamente en recuerdos de la infancia'],a:1},
+ {t:'¿Qué conclusión principal dejó el caso H.M. sobre la memoria?',o:['La memoria depende de una sola estructura que lo controla todo','Existen distintos sistemas de memoria que pueden dañarse por separado','La inteligencia y la memoria son lo mismo','Las habilidades motoras no requieren aprendizaje'],a:1}
+];
+function renderQ(form,name){form.innerHTML=Q.map((q,i)=>`<fieldset class="q" id="${name}${i}"><legend>${i+1}. ${esc(q.t)}</legend>${q.o.map((o,j)=>`<label><input type="radio" name="${name}${i}" value="${j}">${esc(o)}</label>`).join('')}</fieldset>`).join('');}
+function readQ(name){const r=[];for(let i=0;i<Q.length;i++){const c=document.querySelector(`input[name=${name}${i}]:checked`);if(!c)return null;r.push(+c.value);}return r;}
+const score=r=>r.reduce((a,v,i)=>a+(v===Q[i].a?1:0),0);
+renderQ($('pre'),'pre');renderQ($('post'),'post');
+function unlock(n){$('st'+n).classList.remove('locked');}
+$('pre').addEventListener('submit',e=>e.preventDefault());$('post').addEventListener('submit',e=>e.preventDefault());
+$('bPre').addEventListener('click',()=>{const r=readQ('pre');if(!r){$('preMsg').textContent='Responde las 5 preguntas.';return;}S.pre=r;S.modo=modo();save();$('preMsg').textContent='Guardado. Sigue al paso 3.';unlock(3);$('st3').scrollIntoView({behavior:'smooth'});});
+$('bPost').addEventListener('click',()=>{const r=readQ('post');if(!r){$('postScore').textContent='Responde las 5 preguntas.';return;}S.post=r;save();
+  Q.forEach((q,i)=>{const fs=$('post'+i);fs.classList.add('right');fs.querySelectorAll('label')[q.a].classList.add('correct');});
+  $('postScore').textContent=`Antes: ${S.pre?score(S.pre):'—'} de 5 · Ahora: ${score(r)} de 5`;renderCSV();});
+if(S.pre){S.pre.forEach((v,i)=>{const el=document.querySelector(`input[name=pre${i}][value="${v}"]`);if(el)el.checked=true;});unlock(3);}
+document.querySelector(`input[name=modo][value=${S.modo||'individual'}]`).checked=true;
+
+// ---------- Resultados ----------
+function renderResults(){
+  const R=S.records;if(!R.length)return;
+  unlock(4);unlock(5);
+  $('resIntro').textContent=`${R.length} ensayos en ${Math.max(...R.map(r=>r.dia))} "días". Errores = veces que saliste de la pista; tiempo = segundos por ensayo (límite: 120).`;
+  const f=[['Errores: primer → último ensayo',`${R[0].errores} → ${R.at(-1).errores}`],['Tiempo: primer → último ensayo',`${R[0].tiempo_s} → ${R.at(-1).tiempo_s} s`]];
+  if(S.memoria!=null)f.push(['Número que retuviste',S.memoria?'Correcto':'Incorrecto']);
+  if(S.recuerda!=null)f.push(['¿Recuerdas haber hecho la tarea?',S.recuerda?'Sí':'No']);
+  $('facts').innerHTML=f.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+  const P=S.modo==='parejas'?[
+    ['p1','Comparen sus dos curvas. ¿Quién mejoró más en tiempo? ¿Y en errores? ¿Por qué podrían diferir?'],
+    ['p2','Los dos recuerdan haber practicado. ¿Qué habría cambiado para H.M., que no lo recordaba, y qué no?'],
+    ['p3','La investigadora les contó que H.M. no reconocía ni a vecinos cercanos. ¿Cómo habrá sido su vida diaria?']]:[
+    ['p1','Describe tu curva: ¿qué mejoró más, el tiempo o los errores?'],
+    ['p2','Tú recuerdas haber practicado. ¿Qué habría cambiado para H.M., que no lo recordaba, y qué no?'],
+    ['p3','¿Qué tipo de memoria usaste para mejorar en la tarea y cuál para recordar el número?']];
+  $('prompts').innerHTML=P.map(([id,t])=>`<div class="prompt"><label for="${id}">${esc(t)}</label><textarea id="${id}">${esc((S.notas||{})[id]||'')}</textarea></div>`).join('');
+  for(const [id] of P)$(id).addEventListener('input',e=>{S.notas=S.notas||{};S.notas[id]=e.target.value;save();});
+  drawCharts();renderCSV();
+}
+function chart(svg,key){
+  const R=S.records;if(!R.length)return;
+  const W=svg.clientWidth,H=svg.clientHeight,pl=34,pr=10,pt=10,pb=30,iw=W-pl-pr,ih=H-pt-pb,n=R.length;
+  const top=Math.max(...R.map(r=>r[key])),max=key==='errores'?Math.max(4,Math.ceil(top/4)*4):Math.max(10,Math.ceil(top/20)*20);
+  const X=i=>pl+(n===1?iw/2:i*iw/(n-1)),Y=v=>pt+ih-v/max*ih;let g='';
+  for(let k=0;k<=4;k++){const v=max*k/4,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mute)">${Math.round(v)}</text>`;}
+  const days=[...new Set(R.map(r=>r.dia))];
+  days.forEach((d,k)=>{const idx=R.map((r,i)=>r.dia===d?i:-1).filter(i=>i>=0);if(k>0){const x=(X(idx[0])+X(idx[0]-1))/2;g+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${pt+ih}" stroke="var(--mute)" stroke-dasharray="3 4"/>`;}
+    g+=`<text x="${(X(idx[0])+X(idx.at(-1)))/2}" y="${H-9}" text-anchor="middle" font-size="12" fill="var(--mute)">Día ${d}</text>`;
+    g+=`<polyline points="${idx.map(i=>`${X(i)},${Y(R[i][key])}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;});
+  R.forEach((r,i)=>{g+=`<circle cx="${X(i)}" cy="${Y(r[key])}" r="4" fill="${r.completo==='sí'?'var(--acc)':'var(--err)'}"/>`;});
+  svg.innerHTML=g;
+}
+function chartHM(svg){
+  const W=svg.clientWidth,H=svg.clientHeight,pl=20,pr=12,pt=12,pb=30,iw=W-pl-pr,ih=H-pt-pb;let g='';
+  // Esquema cualitativo: sin eje numérico; solo la dirección descrita (mejora constante en 3 días).
+  for(let d=0;d<3;d++){const x0=pl+d*iw/3+6,x1=pl+(d+1)*iw/3-6,y0=pt+ih*(0.12+d*0.26),y1=pt+ih*(0.36+d*0.22);
+    g+=`<path d="M${x0} ${y0} C ${x0+(x1-x0)*0.3} ${y1}, ${x0+(x1-x0)*0.6} ${y1}, ${x1} ${y1}" fill="none" stroke="var(--mute)" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+    g+=`<text x="${(x0+x1)/2}" y="${H-9}" text-anchor="middle" font-size="12" fill="var(--mute)">Día ${d+1}</text>`;
+    if(d>0)g+=`<line x1="${pl+d*iw/3}" x2="${pl+d*iw/3}" y1="${pt}" y2="${pt+ih}" stroke="var(--line)" stroke-dasharray="3 4"/>`;}
+  g+=`<text x="${pl}" y="${pt+8}" font-size="11" fill="var(--mute)">más errores</text><text x="${pl}" y="${pt+ih}" font-size="11" fill="var(--mute)">menos errores</text>`;
+  svg.innerHTML=g;
+}
+function drawCharts(){chart($('chErr'),'errores');chart($('chTime'),'tiempo_s');chartHM($('chHM'));}
+const ro=new ResizeObserver(drawCharts);ro.observe($('chErr'));ro.observe($('chHM'));
+function renderCSV(){
+  const cols=['dia','ensayo','tiempo_s','errores','dentro_pct','fuera_mm','recorrido_pct','completo','entrada'];
+  const head=['modo','pre','post','memoria_ok','recuerda','ruido_mm','mano_detectada_pct'];
+  const d=S.diag||{},meta=[S.modo,S.pre?score(S.pre):'',S.post?score(S.post):'',S.memoria==null?'':S.memoria?1:0,S.recuerda==null?'':S.recuerda?1:0,d.jitter!=null?d.jitter.toFixed(1):'',d.frames?Math.round(100*d.tracked/d.frames):''];
+  $('csv').value=head.concat(cols).join(',')+'\n'+S.records.map(r=>meta.concat(cols.map(c=>r[c])).join(',')).join('\n');
+}
+$('bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('csv').value);$('bCopy').textContent='Copiado';}catch(e){$('csv').select();$('bCopy').textContent='Selecciona y copia';}setTimeout(()=>$('bCopy').textContent='Copiar CSV',2000);});
+if(S.records.length)renderResults();
+
+// ---------- Tarea sin visor (mouse), para vista previa del profesor ----------
+const cv=$('cv'),c2=cv.getContext('2d');let mSess=null,mTrack=null,mouse={x:0,z:0,down:false,over:false},geo={},mRun=false;
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
+function mResize(){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;c2.setTransform(dpr,0,0,dpr,0,0);geo={cx:r.width/2,cy:r.height/2+8,sc:Math.min(r.width,r.height)*0.4/CFG.R};}
+new ResizeObserver(()=>{if(mRun)mResize();}).observe(cv);
+const toL=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left-geo.cx)/geo.sc;mouse.z=(e.clientY-r.top-geo.cy)/geo.sc;};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);toL(e);mouse.down=true;});
+cv.addEventListener('pointermove',e=>{toL(e);mouse.over=true;});
+for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,()=>mouse.down=false);
+cv.addEventListener('pointerleave',()=>mouse.over=false);
+$('bMouse').addEventListener('click',()=>{$('mouseBox').hidden=false;mTrack=makeTrack(CFG.R,CFG.w);mSess=new Session(CFG,mTrack);mRun=true;mResize();});
+function mDraw(now){
+  if(!mRun)return;const s=mSess,{cx,cy,sc}=geo,r=cv.getBoundingClientRect(),S2=(x,z)=>[cx+x*sc,cy-z*sc];
+  if(s.phase==='between')s.resume();
+  s.update(mouse.down,mouse.x,mouse.z,now,'mouse');
+  c2.clearRect(0,0,r.width,r.height);c2.lineJoin='round';c2.lineCap='round';
+  const path=()=>{c2.beginPath();mTrack.P.forEach((p,i)=>{const [a,b]=S2(p[0],p[1]);i?c2.lineTo(a,b):c2.moveTo(a,b);});c2.closePath();};
+  path();c2.strokeStyle=css('--ink');c2.lineWidth=mTrack.w*2*sc+3;c2.stroke();path();c2.strokeStyle=css('--paper');c2.lineWidth=mTrack.w*2*sc;c2.stroke();
+  const [sx,sy]=S2(...mTrack.start);c2.beginPath();c2.arc(sx,sy,s.startR*sc*0.7,0,7);c2.fillStyle=css('--ok');c2.fill();
+  const c=s.cur;if(c){c2.lineWidth=2;let p=null;for(const t of c.trail){const [a,b]=S2(t[0],t[1]);if(p&&!t[3]){c2.beginPath();c2.moveTo(p[0],p[1]);c2.lineTo(a,b);c2.strokeStyle=t[2]?css('--err'):css('--acc');c2.stroke();}p=[a,b];}}
+  if(mouse.over||mouse.down){const [a,b]=S2(mouse.x,mouse.z);c2.beginPath();c2.arc(a,b,5,0,7);c2.fillStyle=css('--acc');c2.fill();}
+  $('mouseMsg').textContent=s.phase==='done'?`Vista previa terminada: ${s.records.map(r=>r.errores+' errores/'+r.tiempo_s+' s').join(' · ')}. (No se guarda.)`:s.phase==='running'?`Día ${s.block}, ensayo ${s.trial}: ${c.errors} errores · ${((now-c.t0)/1000).toFixed(0)} s · recorrido ${Math.round(c.coverage()*100)}%`:`Día ${s.block}, ensayo ${s.trial}: presiona el botón del mouse sobre el punto verde y recorre la estrella. El movimiento sale invertido, como en el espejo.`;
+}
+(function loop(now){mDraw(now);requestAnimationFrame(loop);})(performance.now());
+
+// ---------- Experiencia en el visor ----------
+(async()=>{let ok=false;try{ok=!!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-vr'));}catch(e){}
+  if(ok){$('bVR').disabled=false;$('xrNote').textContent='Visor listo.';}
+  else $('xrNote').textContent=inFrame?'La realidad virtual no arranca dentro de la página de Claude. Abre la experiencia desde su enlace en el navegador del visor.':'Este navegador no tiene realidad virtual. Ábrelo en el navegador del visor (Meta Quest 3 o Apple Vision Pro).';})();
+$('bVR').addEventListener('click',async()=>{
+  const THREE=await threeP;if(!THREE){$('xrNote').textContent='No se pudo cargar la parte 3D. Revisa la conexión a internet.';return;}
+  let xs;try{xs=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});}catch(e){$('xrNote').textContent='El visor no abrió la sesión: '+e.message;return;}
+  startVR(THREE,xs);
+});
+if(location.hash.startsWith('#vista3d'))threeP.then(T=>T&&startVR(T,null));
+
+function startVR(THREE,xs){
+  const preview=!xs,hand=mano();
+  const track=makeTrack(CFG.R,CFG.w),sess=new Session(CFG,track);
+  S.records=[];S.memoria=null;S.recuerda=null;S.modo=modo();S.fecha=new Date().toLocaleString('es-MX');S.diag={jitter:null,frames:0,tracked:0,mode:''};save();
+  sess.onFinish=()=>{S.records=sess.records;save();};
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.xr.enabled=!preview;renderer.xr.setReferenceSpaceType('local-floor');
+  renderer.domElement.style.display=preview?'block':'none';document.body.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x1b2230);
+  const camera=new THREE.PerspectiveCamera(70,1,0.01,50);
+  if(preview){renderer.setSize(900,640);camera.aspect=900/640;camera.updateProjectionMatrix();camera.position.set(0,1.25,0.42);camera.lookAt(0,0.84,-0.2);}
+  scene.add(new THREE.HemisphereLight(0xffffff,0x3a4250,1.6));const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(0.5,2,1);scene.add(sun);
+  scene.add(new THREE.GridHelper(12,48,0x3a4457,0x283041));
+  const frame=new THREE.Group();scene.add(frame);
+  const MZ=-0.17,MW=0.52,MH=0.36,TOP=-0.008,side=hand==='right'?1:-1;
+  // Mesa
+  const table=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.03,0.55),new THREE.MeshStandardMaterial({color:0x9b7a58,roughness:.85}));table.position.set(0,TOP-0.015,MZ+0.275);frame.add(table);
+  // Espejo inclinado hacia el usuario dentro de una pared con ventana (sin stencil)
+  const A=-0.35,sA=Math.sin(A),cA=Math.cos(A);
+  const rig=new THREE.Group();rig.position.set(0,TOP,MZ);rig.rotation.x=-A;frame.add(rig);
+  const wallMat=new THREE.MeshStandardMaterial({color:0x3b4352,roughness:.9}),SW=1.5-MW/2;
+  for(const [w,h,x,y] of [[3,0.3,0,MH+0.15],[SW,MH,-(MW/2+SW/2),MH/2],[SW,MH,MW/2+SW/2,MH/2]]){const b=new THREE.Mesh(new THREE.PlaneGeometry(w,h),wallMat);b.position.set(x,y,0);rig.add(b);}
+  const low=new THREE.Mesh(new THREE.PlaneGeometry(3,1.2),wallMat);low.position.set(0,TOP-0.6,MZ);frame.add(low);
+  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshBasicMaterial({color:0x161b24}));backdrop.position.set(0,TOP+0.5,MZ-1.4);frame.add(backdrop);
+  const frameMat=new THREE.MeshStandardMaterial({color:0x1c2027,roughness:.5});
+  for(const [w,h,x,y] of [[MW+0.04,0.02,0,MH+0.01],[0.02,MH+0.02,-MW/2-0.01,MH/2],[0.02,MH+0.02,MW/2+0.01,MH/2]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,0.02),frameMat);b.position.set(x,y,0.01);rig.add(b);}
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(MW,MH),new THREE.MeshBasicMaterial({color:0xcfe0ff,transparent:true,opacity:0.05,depthWrite:false}));glass.position.set(0,MH/2,0.001);glass.renderOrder=3;rig.add(glass);
+  // Mundo reflejado (detrás del plano del espejo)
+  const refl=new THREE.Group();refl.matrixAutoUpdate=false;{const pn=TOP*sA+MZ*cA;refl.matrix.set(1,0,0,0, 0,1-2*sA*sA,-2*sA*cA,2*pn*sA, 0,-2*sA*cA,1-2*cA*cA,2*pn*cA, 0,0,0,1);}frame.add(refl);
+  const taskGroup=new THREE.Group();refl.add(taskGroup);
+  function bandGeo(hw,y){const pos=[],P=track.P,push=(a,b,c)=>pos.push(a[0],y,a[1],b[0],y,b[1],c[0],y,c[1]);
+    for(let i=0;i<10;i++){const a=P[i],b=P[(i+1)%10],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),nx=-dz/l*hw,nz=dx/l*hw;
+      const a1=[a[0]+nx,a[1]+nz],a2=[a[0]-nx,a[1]-nz],b1=[b[0]+nx,b[1]+nz],b2=[b[0]-nx,b[1]-nz];push(a1,b1,b2);push(a1,b2,a2);
+      for(let k=0;k<16;k++){const t0=k/16*Math.PI*2,t1=(k+1)/16*Math.PI*2;push(a,[a[0]+Math.cos(t0)*hw,a[1]+Math.sin(t0)*hw],[a[0]+Math.cos(t1)*hw,a[1]+Math.sin(t1)*hw]);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));return g;}
+  taskGroup.add(new THREE.Mesh(bandGeo(track.w+0.0015,TOP+0.0006),new THREE.MeshBasicMaterial({color:0x18212e,side:THREE.DoubleSide})));
+  taskGroup.add(new THREE.Mesh(bandGeo(track.w,TOP+0.0012),new THREE.MeshBasicMaterial({color:0xfffdf8,side:THREE.DoubleSide})));
+  const startM=new THREE.Mesh(new THREE.CircleGeometry(sess.startR,28),new THREE.MeshBasicMaterial({color:0x22b07d,side:THREE.DoubleSide,transparent:true,opacity:.9}));startM.rotation.x=-Math.PI/2;startM.position.set(track.start[0],TOP+0.0018,track.start[1]);taskGroup.add(startM);
+  const pin=new THREE.Mesh(new THREE.ConeGeometry(0.007,0.02,16),new THREE.MeshStandardMaterial({color:0x22b07d}));pin.rotation.x=Math.PI;pin.position.set(track.start[0],TOP+0.03,track.start[1]);taskGroup.add(pin);
+  const MAXD=9000,dot=new THREE.InstancedMesh(new THREE.CircleGeometry(0.0025,8).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),MAXD);dot.setColorAt(0,new THREE.Color());dot.count=0;taskGroup.add(dot);
+  const cursorR=new THREE.Mesh(new THREE.SphereGeometry(0.004,12,8),new THREE.MeshStandardMaterial({color:0xff9a2e,emissive:0x552200}));cursorR.visible=false;taskGroup.add(cursorR);
+  taskGroup.visible=false;
+  // Manos: reflejadas durante la tarea, directas el resto del tiempo
+  const jointGeo=new THREE.SphereGeometry(1,10,8),jointMat=new THREE.MeshStandardMaterial({color:0xe0b8a0,roughness:.6});
+  // Panel de texto
+  const cnv=document.createElement('canvas');cnv.width=1024;cnv.height=520;const g2=cnv.getContext('2d');const tex=new THREE.CanvasTexture(cnv);
+  const hudM=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.254),new THREE.MeshBasicMaterial({map:tex,transparent:true}));hudM.position.set(0,MH+0.15,0.02);rig.add(hudM);
+  let lastHud='';
+  function wrap(t,max){const out=[];for(const para of t.split('\n')){let line='';for(const w of para.split(' ')){const tt=line?line+' '+w:w;if(g2.measureText(tt).width>max&&line){out.push(line);line=w;}else line=tt;}out.push(line);}return out;}
+  function hud(title,body,who){const k=title+'|'+body+'|'+(who||'');if(k===lastHud)return;lastHud=k;g2.clearRect(0,0,1024,520);g2.fillStyle='rgba(17,22,31,.94)';g2.beginPath();g2.roundRect(0,0,1024,520,36);g2.fill();
+    let y=70;if(who){g2.fillStyle='#86abff';g2.font='600 32px sans-serif';g2.fillText(who,48,y);y+=56;}
+    g2.fillStyle='#fff';g2.font='bold 48px sans-serif';g2.fillText(title,48,y);y+=66;g2.font='36px sans-serif';g2.fillStyle='#d6dde8';
+    for(const l of wrap(body,930)){if(y>500)break;g2.fillText(l,48,y);y+=50;}tex.needsUpdate=true;}
+  // Botones táctiles sobre la mesa (a la derecha de la mano que traza)
+  const btnCnv=()=>{const c=document.createElement('canvas');c.width=512;c.height=128;return c;};
+  let buttons=[];
+  function setButtons(list){for(const b of buttons)frame.remove(b.g);buttons=list.map((it,i)=>{const g=new THREE.Group();const x=side*0.3,z=MZ+0.08+i*0.09;
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.008,32),new THREE.MeshStandardMaterial({color:it.color||0x22b07d,emissive:it.color||0x22b07d,emissiveIntensity:.25}));disc.position.set(0,TOP+0.004,0);g.add(disc);
+    const c=btnCnv(),x2=c.getContext('2d');x2.fillStyle='rgba(17,22,31,.9)';x2.beginPath();x2.roundRect(0,0,512,128,28);x2.fill();x2.fillStyle='#fff';x2.font='bold 56px sans-serif';x2.textAlign='center';x2.fillText(it.label,256,84);
+    const lab=new THREE.Mesh(new THREE.PlaneGeometry(0.14,0.035),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));lab.position.set(0,TOP+0.05,-0.005);lab.rotation.x=-0.5;g.add(lab);
+    g.position.set(x,0,z);frame.add(g);return {g,disc,x,z,fn:it.fn};});btnLock=true;}
+  let btnLock=false;
+  // Investigadora (figura esquemática)
+  const inv=new THREE.Group();{const coat=new THREE.Mesh(new THREE.CapsuleGeometry(0.17,0.95,6,16),new THREE.MeshStandardMaterial({color:0xe9ecef,roughness:.8}));coat.position.y=0.72;inv.add(coat);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.11,24,16),new THREE.MeshStandardMaterial({color:0xc99a7c,roughness:.7}));head.position.y=1.5;inv.add(head);
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(0.115,24,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x3b2a22}));hair.position.y=1.52;inv.add(hair);}
+  inv.visible=false;frame.add(inv);
+  // Cerebro esquemático (no anatómico) para la escena 4
+  const brain=new THREE.Group();{
+    const hemi=new THREE.MeshStandardMaterial({color:0xd8c8c0,transparent:true,opacity:.22,depthWrite:false,roughness:.6});
+    for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),hemi);h.scale.set(0.05,0.058,0.085);h.position.set(s*0.028,0,0);h.renderOrder=4;brain.add(h);}
+    const cb=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshStandardMaterial({color:0x5b8def}));cb.scale.set(0.045,0.024,0.028);cb.position.set(0,-0.045,-0.065);brain.add(cb);
+    const red=new THREE.MeshStandardMaterial({color:0xd7263d,emissive:0x5a0a12}),pale=new THREE.MeshStandardMaterial({color:0xe8b4b8});
+    const bg=new THREE.MeshStandardMaterial({color:0x3fb27f});
+    for(const s of [-1,1]){
+      const ant=new THREE.CatmullRomCurve3([new THREE.Vector3(s*0.034,-0.032,0.018),new THREE.Vector3(s*0.035,-0.03,0.0),new THREE.Vector3(s*0.033,-0.025,-0.018)]);
+      const post=new THREE.CatmullRomCurve3([new THREE.Vector3(s*0.033,-0.025,-0.018),new THREE.Vector3(s*0.03,-0.017,-0.034),new THREE.Vector3(s*0.024,-0.006,-0.045)]);
+      brain.add(new THREE.Mesh(new THREE.TubeGeometry(ant,16,0.0065,10),red));brain.add(new THREE.Mesh(new THREE.TubeGeometry(post,16,0.0055,10),pale));
+      const am=new THREE.Mesh(new THREE.SphereGeometry(0.009,16,12),red);am.position.set(s*0.033,-0.03,0.03);brain.add(am);
+      const ent=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),red);ent.scale.set(0.012,0.004,0.02);ent.position.set(s*0.028,-0.045,0.008);brain.add(ent);
+      const bgm=new THREE.Mesh(new THREE.SphereGeometry(0.012,16,12),bg);bgm.position.set(s*0.016,0.002,0.012);brain.add(bgm);}
+    brain.position.set(0,0.2,MZ+0.2);brain.scale.setScalar(1.6);brain.visible=false;frame.add(brain);}
+  // ---------- Entradas ----------
+  const hands=[0,1].map(i=>{const h=renderer.xr.getHand(i);h.userData.pool={};h.userData.direct={};h.addEventListener('connected',e=>h.userData.h=e.data.handedness);h.addEventListener('disconnected',()=>h.userData.h=null);scene.add(h);return h;});
+  const ctrls=[0,1].map(i=>{const k=renderer.xr.getController(i);k.addEventListener('connected',e=>k.userData.src=e.data);k.addEventListener('disconnected',()=>k.userData.src=null);
+    k.addEventListener('selectstart',()=>{const s=k.userData.src;if(state==='calib'&&s&&!s.hand&&s.handedness===hand)calibrate(k.localToWorld(new THREE.Vector3(0,0,-0.02)),null);});scene.add(k);return k;});
+  const tmp=new THREE.Vector3(),head=new THREE.Vector3(),fwd=new THREE.Vector3();
+  function tipOf(){
+    for(const h of hands)if(h.userData.h===hand){const j=h.joints['index-finger-tip'];if(j&&j.visible)return {p:j.getWorldPosition(new THREE.Vector3()),mode:'mano'};}
+    for(const k of ctrls){const s=k.userData.src;if(s&&!s.hand&&s.handedness===hand)return {p:k.localToWorld(new THREE.Vector3(0,0,-0.02)),mode:'control',src:s};}
+    return null;}
+  sess.onError=()=>{const t=tipOf();try{t&&t.src&&t.src.gamepad&&t.src.gamepad.hapticActuators&&t.src.gamepad.hapticActuators[0].pulse(0.6,40);}catch(e){}};
+  // ---------- Guion de la experiencia ----------
+  const hn=hand==='right'?'derecho':'izquierdo';
+  const CTX=[
+    ['Henry Molaison, "H.M."','Tuvo crisis epilépticas desde la infancia. En 1953, a los 27 años, un neurocirujano le hizo una operación experimental para intentar controlarlas.'],
+    ['La cirugía','Se le extirparon, de ambos lados del cerebro, estructuras del lóbulo temporal medial, incluida parte del hipocampo. Las crisis disminuyeron, pero perdió la capacidad de formar recuerdos nuevos.'],
+    ['Lo que conservó','Su inteligencia y su memoria inmediata siguieron intactas: podía retener un dato mientras no se distrajera. Al cambiar de actividad, lo olvidaba.'],
+    ['La tarea de hoy','La neuropsicóloga Brenda Milner le pidió trazar una estrella mirando solo un espejo, durante tres días. Hoy harás la misma tarea en versión corta: 3 "días" de 2 ensayos.']];
+  const NUM=String(400+Math.floor(Math.random()*500));
+  const OPTS=(()=>{const n=+NUM,a=[n,n+37>999?n-41:n+37,n-112<100?n+123:n-112].map(String);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;})();
+  let state='calib',ctx=0,calibrated=false,buf=[],placed=false,contactOn=false,shown=0,trialRef=null,lastDot=null,tState=0,closeT=0;
+  function go(st){state=st;tState=performance.now();setButtons([]);
+    taskGroup.visible=st==='task';brain.visible=st==='brain';inv.visible=['pause1','pause2','recall'].includes(st);
+    if(st==='context')setButtons([{label:'Continuar',fn:()=>{ctx++;if(ctx>=CTX.length)go('task');else lastHud='';}}]);
+    if(st==='pause1')setButtons([{label:'Listo',fn:()=>{sess.resume();go('task');}}]);
+    if(st==='pause2')setButtons(OPTS.map(o=>({label:o,color:0x3a6fd8,fn:()=>{S.memoria=o===NUM;save();sess.resume();go('task');}})));
+    if(st==='brain')setButtons([{label:'Continuar',fn:()=>go('close')}]);
+    if(st==='close')setButtons([{label:'Sí',color:0x3a6fd8,fn:()=>{S.recuerda=true;save();go('bye');}},{label:'No',color:0x3a6fd8,fn:()=>{S.recuerda=false;save();go('bye');}}]);}
+  function calibrate(p,jit){camera.getWorldDirection(fwd);frame.position.copy(p);frame.rotation.set(0,Math.atan2(-fwd.x,-fwd.z),0);frame.updateMatrixWorld(true);
+    calibrated=true;buf=[];if(jit!=null)S.diag.jitter=jit;
+    const fy=-frame.position.y;inv.position.set(-side*0.62,fy,0.25);
+    if(state==='calib')go('context');}
+  function updateHands(tip){
+    const task=state==='task';
+    for(const h of hands){const pool=h.userData.pool,dir=h.userData.direct;for(const n in h.joints){const j=h.joints[n];
+      let m=pool[n];if(!m){m=new THREE.Mesh(jointGeo,jointMat);refl.add(m);pool[n]=m;}
+      let d=dir[n];if(!d){d=new THREE.Mesh(jointGeo,jointMat);frame.add(d);dir[n]=d;}
+      const vis=!!(h.userData.h&&j.visible&&calibrated);m.visible=vis&&task;d.visible=vis&&!task;
+      if(vis){const r=j.jointRadius||0.007;m.scale.setScalar(r);d.scale.setScalar(r);const L=frame.worldToLocal(j.getWorldPosition(tmp));m.position.copy(L);d.position.copy(L);}}}
+  }
+  renderer.setAnimationLoop(()=>{
+    const now=performance.now();camera.getWorldPosition(head);
+    if(preview&&!calibrated){calibrate(new THREE.Vector3(0,0.75,0),null);const want=location.hash.split('-')[1];if(want)go(want);}
+    if(!placed&&head.y>0.6){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();frame.position.set(head.x+fwd.x*0.45,head.y-0.5,head.z+fwd.z*0.45);frame.rotation.set(0,Math.atan2(-fwd.x,-fwd.z),0);placed=true;}
+    const tip=tipOf();S.diag.frames++;if(tip){S.diag.tracked++;S.diag.mode=tip.mode;}
+    let L=null;if(tip&&calibrated){L=frame.worldToLocal(tip.p.clone());contactOn=contactOn?L.y<0.016:L.y<0.008;}else contactOn=false;
+    // Botones
+    if(!contactOn)btnLock=false;
+    if(L&&contactOn&&!btnLock)for(const b of buttons)if(Math.hypot(L.x-b.x,L.z-b.z)<0.035){btnLock=true;b.disc.position.y=TOP;b.fn();break;}
+    if(state==='calib'){
+      let prog=0;
+      if(tip&&tip.mode==='mano'){buf.push({t:now,p:tip.p});while(buf.length&&now-buf[0].t>1600)buf.shift();const m=new THREE.Vector3();buf.forEach(b=>m.add(b.p));m.divideScalar(buf.length);
+        if(buf.some(b=>b.p.distanceTo(m)>0.005))buf=[buf.at(-1)];const span=buf.length?now-buf[0].t:0;prog=Math.min(1,span/1500);
+        if(span>=1500&&m.y<head.y-0.25)calibrate(m,Math.sqrt(buf.reduce((a,b)=>a+b.p.distanceToSquared(m),0)/buf.length)*1000);}
+      hud('Calibra la mesa',`Apoya la punta del índice ${hn} sobre la mesa real, frente a ti, y déjalo quieto. ${tip?(tip.mode==='mano'?`Midiendo… ${Math.round(prog*100)}%`:'Con control: toca la mesa con la punta y aprieta el gatillo.'):'No veo tu mano: ponla frente al visor.'}`);
+    } else if(state==='context'){
+      hud(CTX[ctx][0],CTX[ctx][1]+`\n(${ctx+1} de ${CTX.length}) Toca "Continuar" a tu ${hand==='right'?'derecha':'izquierda'}.`);
+    } else if(state==='task'){
+      let x=0,z=0;if(L){x=L.x;z=L.z;cursorR.visible=true;cursorR.position.set(x,Math.max(L.y,0.004)+TOP-0.004,z);}else cursorR.visible=false;
+      sess.update(contactOn,x,z,now,tip?tip.mode:'');
+      const cur=sess.cur;if(cur!==trialRef){trialRef=cur;shown=0;dot.count=0;lastDot=null;}
+      if(cur&&sess.phase==='running'){for(;shown<cur.trail.length;shown++){const t=cur.trail[shown];if(dot.count>=MAXD)break;if(lastDot&&!t[3]&&Math.hypot(t[0]-lastDot[0],t[1]-lastDot[1])<0.0015)continue;
+        lastDot=t;dot.setMatrixAt(dot.count,new THREE.Matrix4().makeTranslation(t[0],TOP+0.0016,t[1]));dot.setColorAt(dot.count,new THREE.Color(t[2]?0xc8102e:0x1f4fa3));dot.count++;}
+        dot.instanceMatrix.needsUpdate=true;if(dot.instanceColor)dot.instanceColor.needsUpdate=true;}
+      pin.visible=sess.phase!=='running';startM.material.opacity=sess.phase==='running'?0.3:0.9;
+      const ttl=`Día ${Math.min(sess.block,CFG.blocks)} · Ensayo ${sess.trial} de ${CFG.perBlock}`;
+      if(sess.phase==='running'){const el=(now-cur.t0)/1000;hud(ttl,`Errores: ${cur.errors}   Tiempo: ${el.toFixed(0)} s de 120\n${cur.coverage()<0.85?`Recorrido: ${Math.round(cur.coverage()*100)}%`:'Recorrido completo: regresa al punto verde.'}${tip?'':'\nNo veo tu mano.'}`);}
+      else if(sess.phase==='ready')hud(ttl,(sess.needLift?'Levanta el dedo de la mesa.':'Mira solo el espejo y toca el punto verde para empezar.')+(sess.records.length?`\nEnsayo anterior: ${sess.records.at(-1).errores} errores, ${sess.records.at(-1).tiempo_s} s.`:'\nRecorre toda la estrella sin salirte de la pista y vuelve al punto verde.'));
+      else if(sess.phase==='between')go(sess.block===2?'pause1':'pause2');
+      else if(sess.phase==='done')go('brain');
+    } else if(state==='pause1'){
+      hud('Fin del día 1',`Hola. Para H.M., cada visita habría sido como conocerme por primera vez: ni siquiera reconocía a vecinos cercanos.\nRecuerda este número: ${NUM}. Te lo preguntaré al terminar el día 2.\nToca "Listo" para empezar el día 2.`,'Investigadora');
+    } else if(state==='pause2'){
+      hud('Fin del día 2','¿Cuál era el número que te pedí recordar? Toca la respuesta. H.M. podía retener un dato mientras no se distrajera, pero lo perdía al cambiar de actividad.','Investigadora');
+    } else if(state==='brain'){
+      brain.rotation.y+=0.004;
+      hud('El cerebro de H.M. (esquema)','Rojo: lo que se extirpó (hipocampo anterior, amígdala, corteza entorrinal). Verde y azul: ganglios basales y cerebelo, que se conservaron y podrían sostener el aprendizaje motor (Gabrieli et al., 1993). Modelo esquemático, no anatómico.');
+    } else if(state==='close'){
+      hud('Una última pregunta','¿Recuerdas haber hecho esta tarea hace unos minutos?');
+    } else if(state==='bye'){
+      hud('Gracias',`${S.recuerda?'Tú lo recuerdas.':'Interesante: dices que no.'} H.M. respondía que no, y aun así su trazo mejoraba día con día. Quítate el visor para ver tu curva junto a la suya.`);
+      if(!closeT)closeT=now;else if(now-closeT>9000&&xs)xs.end();
+    }
+    updateHands(tip);renderer.render(scene,camera);
+  });
+  if(preview)return;
+  renderer.xr.setSession(xs);
+  xs.addEventListener('end',()=>{renderer.setAnimationLoop(null);renderer.dispose();renderer.domElement.remove();save();renderResults();$('st4').scrollIntoView();});
+}
+}
+</script>
+</body>
+</html>
