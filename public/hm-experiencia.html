@@ -524,7 +524,7 @@ function startVR(THREE,xs){
     const H=BRAIN_HDR,bin=Uint8Array.from(atob(BRAIN_B64),c=>c.charCodeAt(0)).buffer;
     const M=(c,e)=>new THREE.MeshStandardMaterial({color:c,emissive:e||0x000000,roughness:.55,side:THREE.DoubleSide});
     const ent=M(0xd7263d,0x4a0710);const mats={hipo_ant:M(0xd7263d,0x4a0710),hipo_post:M(0xf0a3ab),ganglios:M(0x3fb27f,0x0b2a1c),talamo:M(0xcdb592),tronco:M(0x8d8f94),cerebelo:M(0x4f8fd9,0x0a1e3a),entorrinal_left:ent,entorrinal_right:ent};
-    const cortex=new THREE.MeshStandardMaterial({color:0xead7cd,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide,roughness:.7});
+    const cortex=new THREE.MeshStandardMaterial({color:0xead7cd,transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide,roughness:.7});
     const pivot=new THREE.Group(),inner=new THREE.Group();brain.add(pivot);pivot.add(inner);brain.userData.pivot=pivot;
     for(const p of H.parts){const q=new Int16Array(bin,p.ov,p.nv*3),pos=new Float32Array(p.nv*3);
       for(let i=0;i<p.nv;i++){const mx=H.lo[0]+(q[3*i]+32768)/65535*H.span,my=H.lo[1]+(q[3*i+1]+32768)/65535*H.span,mz=H.lo[2]+(q[3*i+2]+32768)/65535*H.span;
@@ -532,7 +532,7 @@ function startVR(THREE,xs){
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin,p.of,p.nf*3),1));g.computeVertexNormals();
       const isC=p.name.startsWith('corteza'),mesh=new THREE.Mesh(g,isC?cortex:mats[p.name]);if(isC)mesh.renderOrder=5;inner.add(mesh);}
     const box=new THREE.Box3().setFromObject(inner),ctr=box.getCenter(new THREE.Vector3());inner.position.sub(ctr);
-    brain.position.set(0,0.27,MZ+0.24);brain.rotation.x=-0.75;brain.scale.setScalar(1.3);brain.visible=false;frame.add(brain);}
+    brain.position.set(0,0.21,MZ+0.2);brain.rotation.x=-0.75;brain.scale.setScalar(1.15);brain.visible=false;frame.add(brain);}
   // ---------- Entradas ----------
   const hands=[0,1].map(i=>{const h=renderer.xr.getHand(i);h.userData.pool={};h.userData.direct={};h.addEventListener('connected',e=>h.userData.h=e.data.handedness);h.addEventListener('disconnected',()=>h.userData.h=null);scene.add(h);return h;});
   const ctrls=[0,1].map(i=>{const k=renderer.xr.getController(i);k.addEventListener('connected',e=>k.userData.src=e.data);k.addEventListener('disconnected',()=>k.userData.src=null);
@@ -609,12 +609,17 @@ function startVR(THREE,xs){
     calBtn.g.visible=calibrated&&state!=='calib'&&state!=='wait'&&!(state==='task'&&sess.phase==='running');
     const allB=calBtn.g.visible?buttons.concat([calBtn]):buttons;
     if(L&&!fade&&allB.length){let best=null,bd=1;for(const b of allB){const d=Math.hypot(L.x-b.x,L.z-b.z);if(d<bd){bd=d;best=b;}}
-      const near=bd<(best.r?0.034:0.06)&&L.y<0.1,low=best.cal?0.06:best.r?0.022:0.03;
-      if(btnLock){if(!near||L.y>0.045||(lockB&&best!==lockB&&Math.hypot(L.x-lockB.x,L.z-lockB.z)>0.03))btnLock=false;}
-      else if(near&&bd<(best.r||0.034)&&L.y<low){btnLock=true;lockB=best;best.t=now;sfx('click');best.fn();}
-      if(near&&allB.includes(best))hoverB=best;}
+      // Un botón solo se activa si el dedo llega desde arriba (se «arma» a más de 3–4.5 cm) y baja hasta hundir la tapa.
+      // Pasar el dedo de lado, aunque sea bajo, no activa nada.
+      const inR=bd<(best.r||0.03),armH=best.r?0.03:0.045,pressH=best.cal?0.03:best.r?0.011:0.02;
+      for(const b of allB)if(b!==best||!inR)b.arm=0;
+      if(btnLock&&(L.y>armH||!inR))btnLock=false;
+      if(inR&&L.y>armH&&L.y<0.14)best.arm=now;
+      if(!btnLock&&inR&&best.arm&&now-best.arm<1500&&L.y<pressH){btnLock=true;best.arm=0;best.t=now;sfx('click');best.fn();}
+      else if(inR&&L.y<0.14&&(best.arm||btnLock))hoverB=best;}
     else if(!L)btnLock=false;
-    for(const b of allB){const p=Math.max(0,1-(now-b.t)/260);b.cap.position.y=b.y0-(b.r?0.005:0.008)*p;b.glow.visible=b===hoverB;b.capM.emissiveIntensity=b===hoverB?0.5:0.06+0.06*(1+Math.sin(now/380));}
+    for(const b of allB){const p=Math.max(0,1-(now-b.t)/260);let cy=b.y0-(b.r?0.005:0.008)*p;
+      if(b===hoverB&&L&&!btnLock)cy=Math.min(cy,Math.max(b.y0-(b.r?0.006:0.013),L.y-0.0135));b.cap.position.y=cy;b.glow.visible=b===hoverB;b.capM.emissiveIntensity=b===hoverB?0.5:0.06+0.06*(1+Math.sin(now/380));}
     if(state==='calib'){
       let prog=0;
       let seenH=false,seenC=ctrls.some(k=>k.userData.src&&!k.userData.src.hand);
