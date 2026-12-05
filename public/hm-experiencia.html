@@ -417,6 +417,12 @@ function startVR(THREE,xs){
     for(const h of hands)if(h.userData.h===hand){const j=h.joints['index-finger-tip'];if(j&&j.visible)return {p:j.getWorldPosition(new THREE.Vector3()),mode:'mano'};}
     for(const k of ctrls){const s=k.userData.src;if(s&&!s.hand&&s.handedness===hand)return {p:k.localToWorld(new THREE.Vector3(0,0,-0.02)),mode:'control',src:s};}
     return null;}
+  let grab=null,grabbed=false;
+  function grabPoint(){
+    for(const h of hands){if(!h.userData.h)continue;const a=h.joints['thumb-tip'],b=h.joints['index-finger-tip'];
+      if(a&&b&&a.visible&&b.visible){const pa=a.getWorldPosition(new THREE.Vector3()),pb=b.getWorldPosition(new THREE.Vector3());if(pa.distanceTo(pb)<(grab?0.035:0.02))return pa.add(pb).multiplyScalar(0.5);}}
+    for(const k of ctrls){const s=k.userData.src;if(s&&!s.hand&&s.gamepad&&s.gamepad.buttons[0]&&s.gamepad.buttons[0].pressed)return k.getWorldPosition(new THREE.Vector3());}
+    return null;}
   sess.onError=()=>{const t=tipOf();try{t&&t.src&&t.src.gamepad&&t.src.gamepad.hapticActuators&&t.src.gamepad.hapticActuators[0].pulse(0.6,40);}catch(e){}};
   // ---------- Guion de la experiencia ----------
   const hn=hand==='right'?'derecho':'izquierdo';
@@ -484,8 +490,13 @@ function startVR(THREE,xs){
     } else if(state==='pause2'){
       hud('Fin del día 2','¿Cuál era el número que te pedí recordar? Toca la respuesta. H.M. podía retener un dato mientras no se distrajera, pero lo perdía al cambiar de actividad.','Investigadora');
     } else if(state==='brain'){
-      brain.userData.pivot.rotation.y+=0.004;
-      hud('Lo que se extirpó y lo que quedó','Rojo: parte anterior del hipocampo y la mayor parte de la amígdala, extirpadas (también la corteza entorrinal, no mostrada). Rosa: parte posterior del hipocampo. Verde: ganglios basales, conservados; con el cerebelo podrían sostener el aprendizaje motor (Gabrieli et al., 1993).');
+      // Girar el cerebro: pellizco (pulgar + índice) o gatillo del control cerca del cerebro, y mover la mano.
+      const pv=brain.userData.pivot,gp=grabPoint();
+      if(gp&&!grab&&gp.distanceTo(brain.getWorldPosition(tmp))<0.2){grab=frame.worldToLocal(gp.clone());grabbed=true;}
+      else if(gp&&grab){const L2=frame.worldToLocal(gp.clone());pv.rotation.y+=(L2.x-grab.x)*9;brain.rotation.x=Math.max(-1.7,Math.min(0.5,brain.rotation.x-(L2.y-grab.y)*9));grab=L2;}
+      else if(!gp)grab=null;
+      if(!grabbed)pv.rotation.y+=0.004;
+      hud('Lo que se extirpó y lo que quedó','Rojo: parte anterior del hipocampo y la mayor parte de la amígdala, extirpadas. Rosa: parte posterior del hipocampo. Verde: ganglios basales, conservados; podrían sostener el aprendizaje motor (Gabrieli et al., 1993).\nPellizca el cerebro y mueve la mano para girarlo.');
     } else if(state==='close'){
       hud('Una última pregunta','¿Recuerdas haber hecho esta tarea hace unos minutos?');
     } else if(state==='bye'){
