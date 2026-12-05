@@ -538,14 +538,20 @@ function startVR(THREE,xs){
   const ctrls=[0,1].map(i=>{const k=renderer.xr.getController(i);k.addEventListener('connected',e=>k.userData.src=e.data);k.addEventListener('disconnected',()=>k.userData.src=null);
     k.addEventListener('selectstart',()=>{const s=k.userData.src;if(state==='calib'&&s&&!s.hand&&performance.now()-tState>2000){setHand(s.handedness);calibrate(k.localToWorld(new THREE.Vector3(0,0,-0.02)),null);}});scene.add(k);return k;});
   const tmp=new THREE.Vector3(),head=new THREE.Vector3(),fwd=new THREE.Vector3(),qt=new THREE.Quaternion();
+  // Una articulación cuenta solo si la mano está rastreada y su posición se movió en los últimos cuadros.
+  // (Cuando el visor pierde una mano, a veces deja una articulación congelada frente al usuario.)
+  const jp=new THREE.Vector3();
+  function trackStale(){for(const h of hands)for(const n in h.joints){const j=h.joints[n],u=j.userData;j.getWorldPosition(jp);
+    if(u.lp&&u.lp.distanceToSquared(jp)<1e-12)u.st=(u.st||0)+1;else{u.st=0;(u.lp=u.lp||new THREE.Vector3()).copy(jp);}}}
+  const live=(h,j)=>!!(h.userData.h&&h.visible&&j&&j.visible&&(j.userData.st||0)<15);
   function tipOf(){
-    for(const h of hands)if(h.userData.h===hand){const j=h.joints['index-finger-tip'];if(j&&j.visible)return {p:j.getWorldPosition(new THREE.Vector3()),mode:'mano'};}
+    for(const h of hands)if(h.userData.h===hand){const j=h.joints['index-finger-tip'];if(live(h,j))return {p:j.getWorldPosition(new THREE.Vector3()),mode:'mano'};}
     for(const k of ctrls){const s=k.userData.src;if(s&&!s.hand&&s.handedness===hand)return {p:k.localToWorld(new THREE.Vector3(0,0,-0.02)),mode:'control',src:s};}
     return null;}
   let grab=null,grabbed=false;
   function grabPoint(){
     for(const h of hands){if(!h.userData.h)continue;const a=h.joints['thumb-tip'],b=h.joints['index-finger-tip'];
-      if(a&&b&&a.visible&&b.visible){const pa=a.getWorldPosition(new THREE.Vector3()),pb=b.getWorldPosition(new THREE.Vector3());if(pa.distanceTo(pb)<(grab?0.035:0.02))return pa.add(pb).multiplyScalar(0.5);}}
+      if(live(h,a)&&live(h,b)){const pa=a.getWorldPosition(new THREE.Vector3()),pb=b.getWorldPosition(new THREE.Vector3());if(pa.distanceTo(pb)<(grab?0.035:0.02))return pa.add(pb).multiplyScalar(0.5);}}
     for(const k of ctrls){const s=k.userData.src;if(s&&!s.hand&&s.gamepad&&s.gamepad.buttons[0]&&s.gamepad.buttons[0].pressed)return k.getWorldPosition(new THREE.Vector3());}
     return null;}
   sess.onError=()=>{const t=tipOf();try{t&&t.src&&t.src.gamepad&&t.src.gamepad.hapticActuators&&t.src.gamepad.hapticActuators[0].pulse(0.6,40);}catch(e){}};
@@ -590,12 +596,12 @@ function startVR(THREE,xs){
     for(const h of hands){const pool=h.userData.pool,dir=h.userData.direct;for(const n in h.joints){const j=h.joints[n];
       let m=pool[n];if(!m){m=new THREE.Mesh(jointGeo,jointR);refl.add(m);pool[n]=m;}
       let d=dir[n];if(!d){d=new THREE.Mesh(jointGeo,jointMat);frame.add(d);dir[n]=d;}
-      const vis=!!(h.userData.h&&j.visible&&calibrated);m.visible=vis&&task;d.visible=vis&&!task;
+      const vis=calibrated&&live(h,j);m.visible=vis&&task;d.visible=vis&&!task;
       if(vis){const r=j.jointRadius||0.007;m.scale.setScalar(r);d.scale.setScalar(r);const L=frame.worldToLocal(j.getWorldPosition(tmp));m.position.copy(L);d.position.copy(L);}}}
   }
   let lastT=0,fpsE=0,fpsTxt='';
   renderer.setAnimationLoop(()=>{
-    const now=performance.now();camera.getWorldPosition(head);
+    const now=performance.now();camera.getWorldPosition(head);trackStale();
     if(lastT){const dt=now-lastT;if(dt>0&&dt<500){fpsE=fpsE?fpsE*0.97+(1000/dt)*0.03:1000/dt;S.diag.fps=Math.round(fpsE);fpsTxt=`Rendimiento: ${Math.round(fpsE/5)*5} cuadros por segundo`;}}lastT=now;
     if(preview&&!calibrated){calibrate(new THREE.Vector3(0,0.75,0),null);if(hashP.includes('amplia')||hashP.includes('pov')){placed=true;frame.rotation.set(0,0,0);frame.updateMatrixWorld(true);}const want=hashP[1];if(['res1','res2','final','post','postfb'].includes(want)){sess.records=[[1,1,104,9,'sí'],[1,2,92,8,'sí'],[2,1,85,8,'sí'],[2,2,71,6,'sí'],[3,1,120,7,'no'],[3,2,58,5,'sí']].map(([dia,ensayo,tiempo_s,errores,completo])=>({dia,ensayo,tiempo_s,errores,completo}));S.pre=[0,0,2,0,1];S.post=[1,0,2,1,1];postAns=[1];}if(want&&want!=='calib')go(want);}
     // Solo en la vista previa (#vista3d-task): simula un trazo a medias para mostrar la tarea
@@ -624,7 +630,7 @@ function startVR(THREE,xs){
       let prog=0;
       let seenH=false,seenC=ctrls.some(k=>k.userData.src&&!k.userData.src.hand);
       if(now-tState<2000)bufs={left:[],right:[]};
-      else for(const h of hands){const hd=h.userData.h;if(hd!=='left'&&hd!=='right')continue;const j=h.joints['index-finger-tip'];if(!(j&&j.visible)){bufs[hd]=[];continue;}seenH=true;
+      else for(const h of hands){const hd=h.userData.h;if(hd!=='left'&&hd!=='right')continue;const j=h.joints['index-finger-tip'];if(!live(h,j)){bufs[hd]=[];continue;}seenH=true;
         let b=bufs[hd];b.push({t:now,p:j.getWorldPosition(new THREE.Vector3())});while(b.length&&now-b[0].t>1600)b.shift();const m=new THREE.Vector3();b.forEach(q=>m.add(q.p));m.divideScalar(b.length);
         if(b.some(q=>q.p.distanceTo(m)>0.005)){b=bufs[hd]=[b.at(-1)];}const span=b.length?now-b[0].t:0;if(m.y<head.y-0.25)prog=Math.max(prog,Math.min(1,span/1500));
         if(span>=1500&&m.y<head.y-0.25){setHand(hd);calibrate(m,Math.sqrt(b.reduce((a,q)=>a+q.p.distanceToSquared(m),0)/b.length)*1000);break;}}
