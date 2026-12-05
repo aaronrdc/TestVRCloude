@@ -334,7 +334,7 @@ function startVR(THREE,xs){
   sess.onFinish=()=>{S.records=sess.records;save();};
   if(preview&&/^\d$/.test(hashP[2]||''))sess.block=+hashP[2];
   const renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.xr.enabled=!preview;renderer.xr.setReferenceSpaceType('local-floor');renderer.localClippingEnabled=true;
+  renderer.xr.enabled=!preview;renderer.xr.setReferenceSpaceType('local-floor');renderer.localClippingEnabled=true;if(!preview)renderer.xr.setFoveation(1);
   renderer.domElement.style.display=preview?'block':'none';document.body.appendChild(renderer.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x2b2622);
   const camera=new THREE.PerspectiveCamera(70,1,0.01,50);
@@ -343,9 +343,9 @@ function startVR(THREE,xs){
     else if(hashP.includes('amplia')){camera.fov=78;camera.position.set(1.0,1.6,1.3);camera.updateProjectionMatrix();camera.lookAt(-0.15,0.95,-0.7);}
     else{camera.updateProjectionMatrix();camera.position.set(0,1.25,0.42);camera.lookAt(0,0.84,-0.2);}}
   // ---------- Utilidades de materiales y texturas ----------
-  const ctex=(c,rx,ry)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;};
+  const ctex=(c,rx,ry)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}return t;};
   const mkc=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c;};
-  const std=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.8},o));
+  const std=o=>{o=Object.assign({},o);delete o.roughness;delete o.metalness;return new THREE.MeshLambertMaterial(o);};
   const box=(w,h,d,mat,x,y,z,parent)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);(parent||frame).add(m);return m;};
   const SERIF='Georgia,"Times New Roman",serif';
   const rnd=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647;})();
@@ -437,7 +437,7 @@ function startVR(THREE,xs){
     const a2=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.26,8),brass);a2.position.set(lx,TOP+0.36,lz+0.13);a2.rotation.x=-1.1;frame.add(a2);
     const shade=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.12,24,1,true),std({color:0x2f5a46,metalness:.3,roughness:.4,side:THREE.DoubleSide}));shade.position.set(lx,TOP+0.3,lz+0.24);shade.rotation.x=0.5;frame.add(shade);
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.022,12,8),new THREE.MeshBasicMaterial({color:0xfff1cc}));bulb.position.set(0,-0.035,0);shade.add(bulb);
-    const pl=new THREE.PointLight(0xffd29a,0.9,2.2,2);pl.position.set(lx,TOP+0.24,lz+0.27);frame.add(pl);
+    
     const sw=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.012,24),std({color:0xc9c2b0,metalness:.6,roughness:.3}));sw.position.set(lx-side*0.16,TOP+0.006,lz+0.06);frame.add(sw);
     const cr=new THREE.Mesh(new THREE.CylinderGeometry(0.005,0.005,0.012,8),brass);cr.rotation.x=Math.PI/2;cr.position.set(lx-side*0.16,TOP+0.006,lz+0.03);frame.add(cr);
     for(let i=0;i<4;i++){const p=box(0.21,0.004,0.28,std({color:i%2?0xeee6d2:0xe5dbc3}),-side*0.56,TOP+0.002+i*0.004,MZ-0.32);p.rotation.y=(rnd()-.5)*0.2;}
@@ -516,8 +516,8 @@ function startVR(THREE,xs){
     if(o.big){g.fillStyle='#231c16';g.font=`bold 100px ${SERIF}`;g.textAlign='center';g.fillText(o.big.split('').join(' '),HW/2,y+84);g.textAlign='left';y+=112;}
     if(o.stats){const n=o.stats.length,bw=(MW2-24*(n-1))/n;o.stats.forEach((s,i)=>{const bx=X+i*(bw+24);g.fillStyle='#e7dcc3';g.beginPath();g.roundRect(bx,y-8,bw,104,14);g.fill();
       g.fillStyle='#6d5f4c';g.font=`600 21px ${SERIF}`;g.fillText(s.k.toUpperCase(),bx+20,y+22);g.fillStyle=s.c||'#231c16';g.font=`bold 50px ${SERIF}`;g.fillText(String(s.v),bx+20,y+80);});y+=122;}
-    if(o.bar){g.fillStyle='#ddd0b4';g.beginPath();g.roundRect(X,y-6,MW2,20,10);g.fill();g.fillStyle=o.bar.v>=1?'#2f8f5b':'#3c6f9e';g.beginPath();g.roundRect(X,y-6,Math.max(20,MW2*Math.min(1,o.bar.v)),20,10);g.fill();
-      g.fillStyle='#3a3027';g.font=`27px ${SERIF}`;g.fillText(o.bar.t,X,y+50);y+=86;}
+    if(o.bar){g.fillStyle='#ddd0b4';g.beginPath();g.roundRect(X,y-6,MW2,20,10);g.fill();g.fillStyle=o.bar.v>=(o.bar.mark||1)?'#2f8f5b':'#3c6f9e';g.beginPath();g.roundRect(X,y-6,Math.max(20,MW2*Math.min(1,o.bar.v)),20,10);g.fill();
+      if(o.bar.mark){const mx=X+MW2*o.bar.mark;g.fillStyle='#231c16';g.fillRect(mx-2,y-14,4,36);}g.fillStyle='#3a3027';g.font=`27px ${SERIF}`;g.fillText(o.bar.t,X,y+50);y+=86;}
     if(o.legend){for(const [c,t] of o.legend){g.fillStyle=c;g.beginPath();g.arc(X+12,y-9,12,0,7);g.fill();g.fillStyle='#3a3027';g.font=`27px ${SERIF}`;g.fillText(t,X+38,y);y+=38;}y+=6;}
     if(o.note&&y<LIM){y+=6;g.strokeStyle='#cbb994';g.lineWidth=2;g.beginPath();g.moveTo(X,y-26);g.lineTo(X+110,y-26);g.stroke();para(o.note,`italic 26px ${SERIF}`,'#6a5a46',35);}
     if(o.foot){g.fillStyle='#7b6a52';g.font=`italic 25px ${SERIF}`;g.fillText(o.foot,X,HH-30);}
@@ -526,14 +526,23 @@ function startVR(THREE,xs){
   const baseGeo=new THREE.CylinderGeometry(0.031,0.034,0.012,40),capGeo=new THREE.CylinderGeometry(0.024,0.025,0.011,40),glowGeo=new THREE.RingGeometry(0.035,0.045,40);
   const GREEN=0x2f8f5b,IVORY=0xe9dcc0;
   let buttons=[],btnLock=false,hoverB=null;
-  function setButtons(list){for(const b of buttons)frame.remove(b.g);buttons=list.map((it,i)=>{const g=new THREE.Group(),x=side*0.3,z=MZ+0.08+i*0.09,col=it.color||GREEN;
-    box(0.25,0.012,0.08,woodD,side*0.06,TOP+0.006,0,g);
+  function setButtons(list){for(const b of buttons)frame.remove(b.g);buttons=list.map((it,i)=>{const g=new THREE.Group(),x=side*0.25,z=0.07+i*0.085,col=it.color||GREEN;
+    box(0.22,0.012,0.08,woodD,side*0.075,TOP+0.006,0,g);
     const base=new THREE.Mesh(baseGeo,bakelite);base.position.y=TOP+0.018;g.add(base);
     const capM=new THREE.MeshStandardMaterial({color:col,roughness:.3,emissive:col,emissiveIntensity:.08});const cap=new THREE.Mesh(capGeo,capM);cap.position.y=TOP+0.029;g.add(cap);
     const glow=new THREE.Mesh(glowGeo,new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:.85,side:THREE.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=TOP+0.0125;glow.visible=false;g.add(glow);
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.12,0.034),new THREE.MeshBasicMaterial({map:plateT(it.label,512,144,it.label.length>7?74:92)}));pl.position.set(side*0.105,TOP+0.03,0);pl.rotation.x=-0.85;g.add(pl);
     const wedge=new THREE.Mesh(new THREE.BoxGeometry(0.124,0.036,0.01),woodD);wedge.position.set(side*0.105,TOP+0.028,-0.006);wedge.rotation.x=-0.85;g.add(wedge);
     g.position.set(x,0,z);frame.add(g);return {g,cap,capM,glow,x,z,fn:it.fn,t:-1e9};});btnLock=true;hoverB=null;}
+  // Botón «Calibrar»: siempre a la mano (salvo durante un ensayo); vuelve a medir la mesa y regresa a donde ibas
+  let calReturn=null;
+  const calBtn=(()=>{const g=new THREE.Group(),x=side*0.5,z=0.24;box(0.2,0.012,0.07,woodD,side*0.06,TOP+0.006,0,g);
+    const base=new THREE.Mesh(baseGeo,bakelite);base.position.y=TOP+0.018;base.scale.set(0.8,1,0.8);g.add(base);
+    const capM=new THREE.MeshStandardMaterial({color:0x8d8a84,roughness:.35,emissive:0x8d8a84,emissiveIntensity:.05});const cap=new THREE.Mesh(capGeo,capM);cap.scale.set(0.8,1,0.8);cap.position.y=TOP+0.029;g.add(cap);
+    const glow=new THREE.Mesh(glowGeo,new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:.85,side:THREE.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=TOP+0.0125;glow.visible=false;g.add(glow);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.03),new THREE.MeshBasicMaterial({map:plateT('Calibrar',512,150,84)}));pl.position.set(side*0.09,TOP+0.028,0);pl.rotation.x=-0.85;g.add(pl);
+    g.position.set(x,0,z);g.visible=false;frame.add(g);
+    return {g,cap,capM,glow,x,z,t:-1e9,cal:true,fn:()=>{calReturn=state;go('calib');}};})();
   const ac=startVR.ac||null;
   function sfx(k){if(!ac)return;try{const t=ac.currentTime,o=ac.createOscillator(),gn=ac.createGain();o.connect(gn);gn.connect(ac.destination);
     if(k==='click'){o.type='triangle';o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(420,t+0.035);gn.gain.setValueAtTime(0.2,t);gn.gain.exponentialRampToValueAtTime(0.001,t+0.07);o.start(t);o.stop(t+0.08);}
@@ -618,7 +627,7 @@ function startVR(THREE,xs){
   const OPTS=(()=>{const n=+NUM,a=[n,n+37>999?n-41:n+37,n-112<100?n+123:n-112].map(String);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;})();
   let state='calib',ctx=0,calibrated=false,buf=[],placed=false,contactOn=false,shown=0,trialRef=null,lastDot=null,tState=0,closeT=0,memResp=null,nRec=0;
   function go(st){state=st;tState=performance.now();setButtons([]);lastHud='';
-    taskGroup.visible=st==='task';brain.visible=st==='brain';inv.visible=['greet','memo','recall','recallfb','close','bye'].includes(st);
+    calBtn.g.visible=st!=='calib';taskGroup.visible=st==='task';brain.visible=st==='brain';inv.visible=['greet','memo','recall','recallfb','close','bye'].includes(st);
     const day=Math.min(sess.block,CFG.blocks);
     if(st==='context')setButtons([{label:'Continuar',fn:()=>{ctx++;if(ctx>=CTX.length)go('greet');else lastHud='';}}]);
     if(st==='greet')setButtons(day===1?[{label:'Empezar',fn:()=>go('task')}]:day===2?[{label:'Continuar',fn:()=>go('memo')}]:[{label:'Empezar',fn:()=>{sess.resume();go('task');}}]);
@@ -629,7 +638,7 @@ function startVR(THREE,xs){
     if(st==='close')setButtons([{label:'Sí',color:IVORY,fn:()=>{S.recuerda=true;save();go('bye');}},{label:'No',color:IVORY,fn:()=>{S.recuerda=false;save();go('bye');}}]);}
   function calibrate(p,jit){camera.getWorldDirection(fwd);frame.position.copy(p);frame.rotation.set(0,Math.atan2(-fwd.x,-fwd.z),0);frame.updateMatrixWorld(true);
     calibrated=true;buf=[];if(jit!=null)S.diag.jitter=jit;setFloor(-frame.position.y);shield.visible=true;
-    if(state==='calib')go('context');}
+    if(state==='calib'){const r=calReturn;calReturn=null;go(r||'context');}}
   function updateHands(tip){
     const task=state==='task';
     for(const h of hands){const pool=h.userData.pool,dir=h.userData.direct;for(const n in h.joints){const j=h.joints[n];
@@ -638,8 +647,10 @@ function startVR(THREE,xs){
       const vis=!!(h.userData.h&&j.visible&&calibrated);m.visible=vis&&task;d.visible=vis&&!task;
       if(vis){const r=j.jointRadius||0.007;m.scale.setScalar(r);d.scale.setScalar(r);const L=frame.worldToLocal(j.getWorldPosition(tmp));m.position.copy(L);d.position.copy(L);}}}
   }
+  let lastT=0,fpsE=0,fpsTxt='';
   renderer.setAnimationLoop(()=>{
     const now=performance.now();camera.getWorldPosition(head);
+    if(lastT){const dt=now-lastT;if(dt>0&&dt<500){fpsE=fpsE?fpsE*0.97+(1000/dt)*0.03:1000/dt;S.diag.fps=Math.round(fpsE);fpsTxt=`Rendimiento: ${Math.round(fpsE/5)*5} cuadros por segundo`;}}lastT=now;
     if(preview&&!calibrated){calibrate(new THREE.Vector3(0,0.75,0),null);if(hashP.includes('amplia')||hashP.includes('pov')){placed=true;frame.rotation.set(0,0,0);frame.updateMatrixWorld(true);}const want=hashP[1];if(want&&want!=='calib')go(want);}
     // Solo en la vista previa (#vista3d-task): simula un trazo a medias para mostrar la tarea
     if(preview&&state==='task'&&!startVR.sim){startVR.sim=1;sess.update(true,track.start[0],track.start[1],now,'sim');for(let i=1;i<=260;i++){const [x,z]=track.at(i/600*track.L);const off=(i>120&&i<150)?0.013:0;sess.update(true,x+off,z,now+i*16,'sim');}}
@@ -649,21 +660,24 @@ function startVR(THREE,xs){
     let L=null;if(tip&&calibrated){L=frame.worldToLocal(tip.p.clone());contactOn=contactOn?L.y<0.016:L.y<0.008;}else contactOn=false;
     // Botones: se presionan al bajar la yema sobre la tapa; se liberan al levantar el dedo
     hoverB=null;
-    if(L&&!fade&&buttons.length){let best=null,bd=1;for(const b of buttons){const d=Math.hypot(L.x-b.x,L.z-b.z);if(d<bd){bd=d;best=b;}}
-      const near=bd<0.06&&L.y<0.09;
+    calBtn.g.visible=calibrated&&state!=='calib'&&state!=='wait'&&!(state==='task'&&sess.phase==='running');
+    const allB=calBtn.g.visible?buttons.concat([calBtn]):buttons;
+    if(L&&!fade&&allB.length){let best=null,bd=1;for(const b of allB){const d=Math.hypot(L.x-b.x,L.z-b.z);if(d<bd){bd=d;best=b;}}
+      const near=bd<0.06&&L.y<0.1,low=best&&best.cal?0.06:0.03;
       if(btnLock){if(!near||L.y>0.05)btnLock=false;}
-      else if(near&&bd<0.034&&L.y<0.03){btnLock=true;best.t=now;sfx('click');best.fn();}
-      if(near&&buttons.includes(best))hoverB=best;}
+      else if(near&&bd<0.034&&L.y<low){btnLock=true;best.t=now;sfx('click');best.fn();}
+      if(near&&allB.includes(best))hoverB=best;}
     else if(!L)btnLock=false;
-    for(const b of buttons){const p=Math.max(0,1-(now-b.t)/260);b.cap.position.y=TOP+0.029-0.008*p;b.glow.visible=b===hoverB;b.capM.emissiveIntensity=b===hoverB?0.5:0.06+0.06*(1+Math.sin(now/380));}
+    for(const b of allB){const p=Math.max(0,1-(now-b.t)/260);b.cap.position.y=TOP+0.029-0.008*p;b.glow.visible=b===hoverB;b.capM.emissiveIntensity=b===hoverB?0.5:0.06+0.06*(1+Math.sin(now/380));}
     if(state==='calib'){
       let prog=0;
-      if(tip&&tip.mode==='mano'){buf.push({t:now,p:tip.p});while(buf.length&&now-buf[0].t>1600)buf.shift();const m=new THREE.Vector3();buf.forEach(b=>m.add(b.p));m.divideScalar(buf.length);
+      if(now-tState<2000)buf=[];
+      else if(tip&&tip.mode==='mano'){buf.push({t:now,p:tip.p});while(buf.length&&now-buf[0].t>1600)buf.shift();const m=new THREE.Vector3();buf.forEach(b=>m.add(b.p));m.divideScalar(buf.length);
         if(buf.some(b=>b.p.distanceTo(m)>0.005))buf=[buf.at(-1)];const span=buf.length?now-buf[0].t:0;prog=Math.min(1,span/1500);
         if(span>=1500&&m.y<head.y-0.25)calibrate(m,Math.sqrt(buf.reduce((a,b)=>a+b.p.distanceToSquared(m),0)/buf.length)*1000);}
-      card({s:'calib',title:'Antes de empezar',body:`Apoya la punta del índice ${hn} sobre la mesa real, frente a ti, y mantenlo quieto un momento. Ahí quedará el centro de la estrella.`,
-        bar:tip&&tip.mode==='mano'?{v:Math.round(prog*20)/20,t:prog>0?`Midiendo… ${Math.round(prog*20)*5}%`:'Esperando a que el dedo esté quieto'}:null,
-        note:tip?(tip.mode==='mano'?null:'Con control: toca la mesa con la punta del control y aprieta el gatillo.'):'No veo tu mano: ponla frente al visor.'});
+      card({s:'calib',body:`Apoya la punta del índice ${hn} sobre la mesa real, frente a ti, y mantenlo quieto un momento. Ahí quedará el centro de la estrella.`,
+        title:calReturn?'Volver a calibrar':'Antes de empezar',bar:tip&&tip.mode==='mano'&&now-tState>=2000?{v:Math.round(prog*20)/20,t:prog>0?`Midiendo… ${Math.round(prog*20)*5}%`:'Esperando a que el dedo esté quieto'}:null,
+        note:now-tState<2000?'Levanta el dedo…':tip?(tip.mode==='mano'?null:'Con control: toca la mesa con la punta del control y aprieta el gatillo.'):'No veo tu mano: ponla frente al visor.',foot:fpsTxt});
     } else if(state==='context'){
       card({s:'context',title:CTX[ctx][0],body:CTX[ctx][1],foot:`${ctx+1} de ${CTX.length}  ·  Toca «Continuar», a tu ${dirW}.`});
     } else if(state==='greet'){
@@ -685,7 +699,7 @@ function startVR(THREE,xs){
       const ttl=`Día ${Math.min(sess.block,CFG.blocks)}  ·  Ensayo ${sess.trial} de ${CFG.perBlock}`;
       if(sess.phase==='running'){const el=Math.floor((now-cur.t0)/1000),cv=cur.coverage();
         card({s:'task',title:ttl,stats:[{k:'Errores',v:cur.errors,c:cur.errors?'#a3271f':'#231c16'},{k:'Tiempo',v:`${el} s`,c:el>100?'#a3271f':'#231c16'},{k:'Límite',v:'120 s'}],
-          bar:{v:Math.floor(Math.min(1,cv/0.85)*20)/20,t:cv<0.85?`Recorrido: ${Math.floor(Math.min(1,cv/0.85)*20)*5}%`:'¡Recorrido completo! Regresa al punto verde.'},foot:tip?'Cada salida de la pista cuenta como un error.':'No veo tu mano.'});}
+          bar:{v:Math.floor(cv*50)/50,mark:0.85,t:cv<0.85?`Recorrido: ${Math.floor(cv*50)*2}% de la estrella (se necesita 85%)`:'¡Recorrido suficiente! Regresa al punto verde.'},foot:tip?'Cada salida de la pista cuenta como un error.':'No veo tu mano.'});}
       else if(sess.phase==='ready'){const r=sess.records.at(-1);
         card({s:'task',title:ttl,body:sess.needLift?'Levanta el dedo de la mesa.':'Mira solo el espejo y toca el punto verde para empezar.',
           note:r?`Ensayo anterior: ${r.errores} errores en ${r.tiempo_s} s.`:'Recorre toda la estrella sin salirte de la pista blanca y regresa al punto verde. Tienes hasta 2 minutos por ensayo.'});}
