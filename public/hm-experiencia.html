@@ -83,7 +83,7 @@ header p{color:var(--mute);margin:.7em 0 0;max-width:62ch}
 <h2><span>Paso 2</span>Antes de entrar: 5 preguntas</h2>
 <p class="small">No cuenta para calificación. Sirve para comparar lo que sabías antes y después.</p>
 <form id="pre"></form>
-<div class="row"><button class="btn main" id="bPre">Guardar respuestas</button><span id="preMsg" class="small" aria-live="polite"></span></div>
+<div class="row"><button class="btn main" id="bPre">Guardar respuestas</button><button class="btn" id="bSkip">Omitir por ahora</button><span id="preMsg" class="small" aria-live="polite"></span></div>
 </section>
 
 <section class="step locked" id="st3">
@@ -226,6 +226,7 @@ renderQ($('pre'),'pre');renderQ($('post'),'post');
 function unlock(n){$('st'+n).classList.remove('locked');}
 $('pre').addEventListener('submit',e=>e.preventDefault());$('post').addEventListener('submit',e=>e.preventDefault());
 $('bPre').addEventListener('click',()=>{const r=readQ('pre');if(!r){$('preMsg').textContent='Responde las 5 preguntas.';return;}S.pre=r;S.modo=modo();save();$('preMsg').textContent='Guardado. Sigue al paso 3.';unlock(3);$('st3').scrollIntoView({behavior:'smooth'});});
+$('bSkip').addEventListener('click',()=>{S.pre=null;S.modo=modo();save();$('preMsg').textContent='Omitido. Sigue al paso 3.';unlock(3);$('st3').scrollIntoView({behavior:'smooth'});});
 $('bPost').addEventListener('click',()=>{const r=readQ('post');if(!r){$('postScore').textContent='Responde las 5 preguntas.';return;}S.post=r;save();
   Q.forEach((q,i)=>{const fs=$('post'+i);fs.classList.add('right');fs.querySelectorAll('label')[q.a].classList.add('correct');});
   $('postScore').textContent=`Antes: ${S.pre?score(S.pre):'—'} de 5 · Ahora: ${score(r)} de 5`;renderCSV();});
